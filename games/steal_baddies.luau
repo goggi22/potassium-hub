@@ -63,27 +63,27 @@ local Camera = Workspace.CurrentCamera
 -- PALETTE & MD3 THEME
 -- ─────────────────────────────────────────────────────────────────────────────
 local Theme = {
-    SurfaceDark      = Color3.fromRGB(13, 16, 24),
-    SurfaceElevated  = Color3.fromRGB(22, 27, 40),
-    SurfaceCard      = Color3.fromRGB(29, 36, 54),
-    SurfaceInput     = Color3.fromRGB(18, 22, 33),
+    SurfaceDark      = Color3.fromRGB(36, 25, 31),
+    SurfaceElevated  = Color3.fromRGB(45, 31, 38),
+    SurfaceCard      = Color3.fromRGB(54, 38, 46),
+    SurfaceInput     = Color3.fromRGB(45, 31, 38),
     
-    Primary          = Color3.fromRGB(0, 215, 255),    -- Neon Cyan
-    PrimaryHover     = Color3.fromRGB(60, 230, 255),
-    Secondary        = Color3.fromRGB(140, 95, 255),   -- Vibrant Purple
+    Primary          = Color3.fromRGB(244, 167, 196),
+    PrimaryHover     = Color3.fromRGB(252, 222, 234),
+    Secondary        = Color3.fromRGB(252, 222, 234),
     AccentGold       = Color3.fromRGB(255, 205, 50),   -- Gold
     AccentGreen      = Color3.fromRGB(65, 225, 135),   -- Success
     AccentDanger     = Color3.fromRGB(255, 75, 95),    -- Danger Red
     
-    TextPrimary      = Color3.fromRGB(245, 248, 255),
-    TextSecondary    = Color3.fromRGB(155, 168, 195),
-    TextMuted        = Color3.fromRGB(95, 108, 135),
+    TextPrimary      = Color3.fromRGB(246, 232, 238),
+    TextSecondary    = Color3.fromRGB(205, 174, 187),
+    TextMuted        = Color3.fromRGB(132, 98, 113),
     
-    StrokeSubtle     = Color3.fromRGB(45, 58, 85),
-    StrokeActive     = Color3.fromRGB(0, 215, 255),
+    StrokeSubtle     = Color3.fromRGB(66, 47, 57),
+    StrokeActive     = Color3.fromRGB(244, 167, 196),
     
-    GlassAlpha       = 0.18,
-    CardAlpha        = 0.28,
+    GlassAlpha       = 0.02,
+    CardAlpha        = 0.02,
 }
 
 local RarityColors = {

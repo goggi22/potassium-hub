@@ -57,25 +57,25 @@ end)
 -- LIQUID GLASS & MD3 THEME TOKENS
 -- ─────────────────────────────────────────────────────────────────────────────
 local Theme = {
-    Surface = Color3.fromRGB(15, 17, 24),
-    SurfaceTrans = 0.25,
-    SurfaceContainer = Color3.fromRGB(24, 28, 40),
-    SurfaceContainerTrans = 0.35,
-    SurfaceHigh = Color3.fromRGB(34, 40, 58),
-    SurfaceHighTrans = 0.40,
+    Surface = Color3.fromRGB(36, 25, 31),
+    SurfaceTrans = 0.02,
+    SurfaceContainer = Color3.fromRGB(54, 38, 46),
+    SurfaceContainerTrans = 0.02,
+    SurfaceHigh = Color3.fromRGB(66, 47, 57),
+    SurfaceHighTrans = 0.04,
     
-    Primary = Color3.fromRGB(120, 160, 255),
-    PrimaryContainer = Color3.fromRGB(45, 68, 120),
-    OnPrimary = Color3.fromRGB(10, 14, 26),
+    Primary = Color3.fromRGB(244, 167, 196),
+    PrimaryContainer = Color3.fromRGB(108, 49, 76),
+    OnPrimary = Color3.fromRGB(64, 24, 42),
     
-    RimLight = Color3.fromRGB(255, 255, 255),
-    RimLightTrans = 0.82,
-    BorderSubtle = Color3.fromRGB(255, 255, 255),
-    BorderSubtleTrans = 0.90,
+    RimLight = Color3.fromRGB(244, 167, 196),
+    RimLightTrans = 0.55,
+    BorderSubtle = Color3.fromRGB(132, 98, 113),
+    BorderSubtleTrans = 0.55,
     
-    OnSurface = Color3.fromRGB(240, 243, 255),
-    OnSurfaceVariant = Color3.fromRGB(150, 160, 185),
-    Outline = Color3.fromRGB(80, 90, 115),
+    OnSurface = Color3.fromRGB(246, 232, 238),
+    OnSurfaceVariant = Color3.fromRGB(205, 174, 187),
+    Outline = Color3.fromRGB(132, 98, 113),
     
     Gold = Color3.fromRGB(255, 215, 60),
     Diamond = Color3.fromRGB(70, 230, 240),
@@ -686,7 +686,7 @@ function LuckyIslands:BuildStandaloneUI()
     shadow.Size = UDim2.fromOffset(680, 440)
     shadow.BackgroundTransparency = 1
     shadow.Image = "rbxassetid://6015897843"
-    shadow.ImageColor3 = Color3.fromRGB(0, 0, 8)
+    shadow.ImageColor3 = Color3.fromRGB(16, 8, 12)
     shadow.ImageTransparency = 0.32
     shadow.ScaleType = Enum.ScaleType.Slice
     shadow.SliceCenter = Rect.new(49, 49, 450, 450)

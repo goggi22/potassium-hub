@@ -99,26 +99,26 @@ local LiquidGlass = {}
 LiquidGlass.__index = LiquidGlass
 
 local Theme = {
-    Surface = Color3.fromRGB(14, 18, 28),
-    SurfaceTrans = 0.25,
-    SurfaceContainer = Color3.fromRGB(22, 28, 44),
-    SurfaceContainerTrans = 0.35,
-    SurfaceHigh = Color3.fromRGB(32, 42, 66),
-    SurfaceHighTrans = 0.45,
+    Surface = Color3.fromRGB(36, 25, 31),
+    SurfaceTrans = 0.02,
+    SurfaceContainer = Color3.fromRGB(54, 38, 46),
+    SurfaceContainerTrans = 0.02,
+    SurfaceHigh = Color3.fromRGB(66, 47, 57),
+    SurfaceHighTrans = 0.04,
     
-    Primary = Color3.fromRGB(255, 205, 40),          -- Lucky Gold
-    PrimaryContainer = Color3.fromRGB(90, 70, 15),
-    OnPrimary = Color3.fromRGB(15, 12, 5),
-    Secondary = Color3.fromRGB(60, 220, 130),        -- Lucky Emerald
+    Primary = Color3.fromRGB(244, 167, 196),
+    PrimaryContainer = Color3.fromRGB(108, 49, 76),
+    OnPrimary = Color3.fromRGB(64, 24, 42),
+    Secondary = Color3.fromRGB(252, 222, 234),
     
-    RimLight = Color3.fromRGB(255, 235, 170),
-    RimLightTrans = 0.82,
-    BorderSubtle = Color3.fromRGB(120, 150, 200),
-    BorderSubtleTrans = 0.86,
+    RimLight = Color3.fromRGB(244, 167, 196),
+    RimLightTrans = 0.55,
+    BorderSubtle = Color3.fromRGB(132, 98, 113),
+    BorderSubtleTrans = 0.55,
     
-    OnSurface = Color3.fromRGB(244, 246, 255),
-    OnSurfaceVariant = Color3.fromRGB(155, 170, 200),
-    Outline = Color3.fromRGB(75, 90, 125),
+    OnSurface = Color3.fromRGB(246, 232, 238),
+    OnSurfaceVariant = Color3.fromRGB(205, 174, 187),
+    Outline = Color3.fromRGB(132, 98, 113),
     
     Success = Color3.fromRGB(80, 235, 140),
     Warning = Color3.fromRGB(255, 200, 60),
