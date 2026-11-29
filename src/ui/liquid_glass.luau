@@ -1,13 +1,14 @@
 --[[
     ══════════════════════════════════════════════════════════════════════
-    LIQUID GLASS × MATERIAL DESIGN 3 (MD3) UI FRAMEWORK FOR LUAU
+    SAKURA ROSE × MATERIAL DESIGN 3 (MD3) UI FRAMEWORK FOR LUAU
     ══════════════════════════════════════════════════════════════════════
     Visual Aesthetics:
-      • Liquid Glass / Glassmorphism: Acrylic translucent surfaces,
-        specular rim highlights (UIStroke gradient), diffuse ambient drop shadow.
-      • Material Design 3: Pill-shaped tonal selectors, dynamic surface tokens,
-        tactile spring-like tweening on press, clean layout rhythm.
-      • Standalone & Modular: Returns an engine table to construct custom hubs.
+      • Sakura Rose M3 Tonal Palette (Hue 345): Stepped tonal surfaces
+        (surface -> surfaceLow -> surfaceContainer -> surfaceHigh).
+      • Material Design 3 Controls: Pill navigation, expanding-thumb switches
+        with checkmarks, expressive sliders with value pills, BuilderSans &
+        RobotoMono typography, and MaterialIcons-Regular.ttf ligatures.
+      • Standalone & Modular: 100% API-compatible with Potassium Hub suites.
       • Integrated Config / Save Manager: JSON persistence via writefile/readfile.
       • Unified Unload & Panic Hook: Safe disconnection of all threads and UIs.
     ══════════════════════════════════════════════════════════════════════
@@ -15,7 +16,6 @@
 
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -33,43 +33,68 @@ end
 local LiquidGlass = {}
 LiquidGlass.__index = LiquidGlass
 
--- MD3 & Glass Theme Tokens
+-- Fixed Sakura Rose M3 Tonal Palette (Hue 345)
 local Theme = {
-    -- Glass Surfaces
-    Surface = Color3.fromRGB(15, 17, 24),
-    SurfaceTrans = 0.28,
-    SurfaceContainer = Color3.fromRGB(24, 28, 40),
-    SurfaceContainerTrans = 0.35,
-    SurfaceHigh = Color3.fromRGB(34, 40, 58),
-    SurfaceHighTrans = 0.40,
+    Surface = Color3.fromRGB(36, 25, 31),
+    SurfaceLow = Color3.fromRGB(45, 31, 38),
+    SurfaceContainer = Color3.fromRGB(54, 38, 46),
+    SurfaceHigh = Color3.fromRGB(66, 47, 57),
 
-    -- MD3 Accents (Tonal Palette)
-    Primary = Color3.fromRGB(120, 160, 255),       -- Vibrant Ice Blue
-    PrimaryContainer = Color3.fromRGB(45, 68, 120),
-    OnPrimary = Color3.fromRGB(10, 14, 26),
-    Secondary = Color3.fromRGB(190, 160, 255),     -- Soft Violet
+    Primary = Color3.fromRGB(244, 167, 196),
+    PrimaryContainer = Color3.fromRGB(108, 49, 76),
+    OnPrimary = Color3.fromRGB(64, 24, 42),
+    OnPrimaryContainer = Color3.fromRGB(252, 222, 234),
 
-    -- Glass Rim & Borders
-    RimLight = Color3.fromRGB(255, 255, 255),
-    RimLightTrans = 0.82,
-    BorderSubtle = Color3.fromRGB(255, 255, 255),
-    BorderSubtleTrans = 0.90,
+    SecondaryContainer = Color3.fromRGB(88, 52, 69),
+    OnSecondaryContainer = Color3.fromRGB(249, 226, 236),
 
-    -- Text & Icons
-    OnSurface = Color3.fromRGB(240, 243, 255),
-    OnSurfaceVariant = Color3.fromRGB(150, 160, 185),
-    Outline = Color3.fromRGB(80, 90, 115),
+    OnSurface = Color3.fromRGB(246, 232, 238),
+    OnSurfaceVariant = Color3.fromRGB(205, 174, 187),
+    Outline = Color3.fromRGB(132, 98, 113),
 
-    -- Status
-    Success = Color3.fromRGB(110, 230, 160),
-    Warning = Color3.fromRGB(255, 195, 80),
-    Danger = Color3.fromRGB(255, 105, 115)
+    Success = Color3.fromRGB(145, 220, 185),
+    Warning = Color3.fromRGB(255, 200, 120),
+    Danger = Color3.fromRGB(242, 140, 155),
 }
 
+-- Typography & Material Icons (OpenType Ligatures)
+local FONT_SANS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+local FONT_BOLD = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+local FONT_MONO = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+
+local ICON_URL = "https://raw.githubusercontent.com/google/material-design-icons/master/font/MaterialIcons-Regular.ttf"
+local ASSET_DIR = "sakura_assets"
+local TTF_PATH = ASSET_DIR .. "/MaterialIcons-Regular.ttf"
+local JSON_PATH = ASSET_DIR .. "/MaterialIcons-Regular.json"
+
+local iconFontFace, iconFontLoaded = nil, false
+pcall(function()
+    if type(getcustomasset) ~= "function" or type(writefile) ~= "function" then return end
+    if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(ASSET_DIR) then
+        makefolder(ASSET_DIR)
+    end
+    local hasTtf = type(isfile) == "function" and isfile(TTF_PATH)
+    if not hasTtf and type(game.HttpGet) == "function" then
+        local data = game:HttpGet(ICON_URL)
+        if type(data) == "string" and #data > 50000 then
+            writefile(TTF_PATH, data)
+            hasTtf = true
+        end
+    end
+    if hasTtf then
+        writefile(JSON_PATH, HttpService:JSONEncode({
+            name = "MaterialIcons",
+            faces = { { name = "Regular", weight = 400, style = "normal", assetId = getcustomasset(TTF_PATH) } },
+        }))
+        iconFontFace = Font.new(getcustomasset(JSON_PATH))
+        iconFontLoaded = true
+    end
+end)
+
 local function Tween(obj, info, props)
-    local tween = TweenService:Create(obj, info, props)
-    tween:Play()
-    return tween
+    local tw = TweenService:Create(obj, info, props)
+    tw:Play()
+    return tw
 end
 
 local function MakeRounded(instance, radius)
@@ -82,37 +107,64 @@ end
 local function MakeStroke(instance, color, trans, thickness)
     local stroke = Instance.new("UIStroke")
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Color = color or Theme.RimLight
-    stroke.Transparency = trans or Theme.RimLightTrans
+    stroke.Color = color or Theme.SurfaceHigh
+    stroke.Transparency = trans or 0
     stroke.Thickness = thickness or 1
     stroke.Parent = instance
     return stroke
+end
+
+local function MakeIcon(parent, ligature, sizePx, col, fallback)
+    local lbl = Instance.new("TextLabel")
+    lbl.BackgroundTransparency = 1
+    lbl.Size = UDim2.fromOffset(sizePx + 4, sizePx + 4)
+    lbl.TextSize = sizePx
+    lbl.TextColor3 = col or Theme.OnSurface
+    lbl.TextXAlignment = Enum.TextXAlignment.Center
+    lbl.TextYAlignment = Enum.TextYAlignment.Center
+    if iconFontLoaded and iconFontFace then
+        lbl.FontFace = iconFontFace
+        lbl.Text = ligature
+    else
+        lbl.FontFace = FONT_BOLD
+        lbl.Text = fallback or string.upper(string.sub(ligature, 1, 1))
+    end
+    lbl.Parent = parent
+    return lbl
 end
 
 function LiquidGlass.new(config)
     config = config or {}
     local self = setmetatable({}, LiquidGlass)
 
-    self.Title = config.Title or "LIQUID GLASS"
-    self.Subtitle = config.Subtitle or "MD3 Experimental Hub"
+    self.Title = config.Title or "SAKURA HUB"
+    self.Subtitle = config.Subtitle or "Sakura Rose · Material Design 3"
     self.Keybind = config.Keybind or Enum.KeyCode.RightControl
     self.PanicKey = config.PanicKey or Enum.KeyCode.End
     self.ConfigFolder = config.ConfigFolder or "Default"
-    self.Size = config.Size or UDim2.fromOffset(620, 390)
+    self.Size = config.Size or UDim2.fromOffset(620, 400)
     self.Tabs = {}
     self.ActiveTab = nil
     self.Visible = true
+    self.Minimized = false
     self.Connections = {}
     self.UnloadHooks = {}
     self.Flags = {}
 
-    -- Mount Target
-    local targetParent = pcall(function() return CoreGui:GetChildren() end) and CoreGui or LocalPlayer:WaitForChild("PlayerGui")
+    local targetParent = CoreGui
+    if type(gethui) == "function" then
+        local ok, h = pcall(gethui)
+        if ok and h then targetParent = h end
+    elseif not pcall(function() return CoreGui:GetChildren() end) then
+        targetParent = LocalPlayer:WaitForChild("PlayerGui")
+    end
 
     local screenGui = Instance.new("ScreenGui")
-    screenGui.Name = "LiquidGlass_" .. math.random(10000, 99999)
+    screenGui.Name = "SakuraMD3_" .. math.random(10000, 99999)
     screenGui.ResetOnSpawn = false
+    screenGui.IgnoreGuiInset = true
     screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screenGui.DisplayOrder = 110
     screenGui.Parent = targetParent
     self.ScreenGui = screenGui
 
@@ -120,128 +172,211 @@ function LiquidGlass.new(config)
         getgenv()._LiquidGlassUIInstance = screenGui
     end
 
-    -- Ambient Shadow Layer
+    -- Soft Shadow
     local shadow = Instance.new("ImageLabel")
     shadow.Name = "DropShadow"
     shadow.AnchorPoint = Vector2.new(0.5, 0.5)
     shadow.Position = UDim2.fromScale(0.5, 0.5)
-    shadow.Size = self.Size + UDim2.fromOffset(50, 50)
+    shadow.Size = self.Size + UDim2.fromOffset(44, 44)
     shadow.BackgroundTransparency = 1
     shadow.Image = "rbxassetid://1316045217"
-    shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
-    shadow.ImageTransparency = 0.35
+    shadow.ImageColor3 = Color3.fromRGB(12, 6, 10)
+    shadow.ImageTransparency = 0.45
     shadow.ScaleType = Enum.ScaleType.Slice
     shadow.SliceCenter = Rect.new(10, 10, 118, 118)
     shadow.Parent = screenGui
     self.Shadow = shadow
 
-    -- Main Container Window
+    -- Main Window
     local main = Instance.new("Frame")
     main.Name = "MainWindow"
     main.AnchorPoint = Vector2.new(0.5, 0.5)
     main.Position = UDim2.fromScale(0.5, 0.5)
     main.Size = self.Size
     main.BackgroundColor3 = Theme.Surface
-    main.BackgroundTransparency = Theme.SurfaceTrans
+    main.BackgroundTransparency = 0
     main.BorderSizePixel = 0
     main.ClipsDescendants = true
     main.Parent = screenGui
     self.Main = main
 
-    MakeRounded(main, 14)
-    local mainStroke = MakeStroke(main, Theme.RimLight, Theme.RimLightTrans, 1.2)
+    MakeRounded(main, 24)
+    MakeStroke(main, Theme.SurfaceHigh, 0, 1)
 
-    -- Specular Rim Highlight Gradient
-    local strokeGrad = Instance.new("UIGradient")
-    strokeGrad.Rotation = 45
-    strokeGrad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 255, 255)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 160, 255)),
-        ColorSequenceKeypoint.new(1.0, Color3.fromRGB(255, 255, 255))
-    })
-    strokeGrad.Parent = mainStroke
+    local uiScale = Instance.new("UIScale")
+    uiScale.Scale = 1
+    uiScale.Parent = main
+    local function updateScale()
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local vp = cam.ViewportSize
+        uiScale.Scale = math.clamp(math.min(vp.X / 1180, vp.Y / 740), 0.78, 1.12)
+    end
+    updateScale()
+    if workspace.CurrentCamera then
+        table.insert(self.Connections, workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale))
+    end
 
-    -- Dragging Handler
-    local dragging, dragStart, startPos
-    main.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = main.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
-            end)
-        end
-    end)
-    main.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local delta = input.Position - dragStart
-            main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-            shadow.Position = main.Position
-        end
-    end)
+    -- Minimized Pill
+    local miniPill = Instance.new("TextButton")
+    miniPill.Name = "MiniPill"
+    miniPill.AnchorPoint = Vector2.new(0.5, 0.5)
+    miniPill.Position = UDim2.fromOffset(110, 76)
+    miniPill.Size = UDim2.fromOffset(162, 34)
+    miniPill.BackgroundColor3 = Theme.Surface
+    miniPill.Text = ""
+    miniPill.AutoButtonColor = false
+    miniPill.Visible = false
+    miniPill.Parent = screenGui
+    MakeRounded(miniPill, 999)
+    MakeStroke(miniPill, Theme.Primary, 0.25, 1)
+    local mIco = MakeIcon(miniPill, "auto_awesome", 15, Theme.Primary, "*")
+    mIco.Position = UDim2.fromOffset(10, 7)
+    local mTxt = Instance.new("TextLabel")
+    mTxt.Size = UDim2.new(1, -38, 1, 0)
+    mTxt.Position = UDim2.fromOffset(32, 0)
+    mTxt.BackgroundTransparency = 1
+    mTxt.Text = self.Title
+    mTxt.FontFace = FONT_BOLD
+    mTxt.TextSize = 12
+    mTxt.TextColor3 = Theme.OnSurface
+    mTxt.TextXAlignment = Enum.TextXAlignment.Left
+    mTxt.Parent = miniPill
+    self.MiniPill = miniPill
 
-    -- Top App Bar (Header)
+    -- Top App Bar
     local header = Instance.new("Frame")
     header.Name = "TopAppBar"
-    header.Size = UDim2.new(1, 0, 0, 48)
-    header.BackgroundColor3 = Theme.SurfaceContainer
-    header.BackgroundTransparency = Theme.SurfaceContainerTrans
+    header.Size = UDim2.new(1, 0, 0, 52)
+    header.BackgroundColor3 = Theme.SurfaceLow
     header.BorderSizePixel = 0
     header.Parent = main
 
+    local avatar = Instance.new("Frame")
+    avatar.Size = UDim2.fromOffset(34, 34)
+    avatar.Position = UDim2.fromOffset(14, 9)
+    avatar.BackgroundColor3 = Theme.PrimaryContainer
+    avatar.BorderSizePixel = 0
+    avatar.Parent = header
+    MakeRounded(avatar, 12)
+    local avIco = MakeIcon(avatar, "auto_awesome", 18, Theme.OnPrimaryContainer, "✦")
+    avIco.AnchorPoint = Vector2.new(0.5, 0.5)
+    avIco.Position = UDim2.fromScale(0.5, 0.5)
+
     local title = Instance.new("TextLabel")
     title.Name = "AppTitle"
-    title.Size = UDim2.new(0, 200, 0, 20)
-    title.Position = UDim2.fromOffset(16, 7)
+    title.Size = UDim2.new(1, -150, 0, 18)
+    title.Position = UDim2.fromOffset(58, 9)
     title.BackgroundTransparency = 1
     title.Text = self.Title
     title.TextColor3 = Theme.OnSurface
-    title.Font = Enum.Font.GothamBold
-    title.TextSize = 13
+    title.FontFace = FONT_BOLD
+    title.TextSize = 14
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.Parent = header
 
     local subtitle = Instance.new("TextLabel")
     subtitle.Name = "AppSubtitle"
-    subtitle.Size = UDim2.new(0, 200, 0, 14)
-    subtitle.Position = UDim2.fromOffset(16, 26)
+    subtitle.Size = UDim2.new(1, -150, 0, 14)
+    subtitle.Position = UDim2.fromOffset(58, 28)
     subtitle.BackgroundTransparency = 1
     subtitle.Text = self.Subtitle
-    subtitle.TextColor3 = Theme.Primary
-    subtitle.Font = Enum.Font.Gotham
-    subtitle.TextSize = 10
+    subtitle.TextColor3 = Theme.OnSurfaceVariant
+    subtitle.FontFace = FONT_SANS
+    subtitle.TextSize = 11
     subtitle.TextXAlignment = Enum.TextXAlignment.Left
     subtitle.Parent = header
 
-    -- Close & Minimize Buttons
+    local minBtn = Instance.new("TextButton")
+    minBtn.Name = "MinimizeButton"
+    minBtn.Size = UDim2.fromOffset(28, 28)
+    minBtn.Position = UDim2.new(1, -74, 0.5, -14)
+    minBtn.BackgroundColor3 = Theme.SurfaceContainer
+    minBtn.Text = ""
+    minBtn.AutoButtonColor = false
+    minBtn.Parent = header
+    MakeRounded(minBtn, 999)
+    local minIco = MakeIcon(minBtn, "remove", 15, Theme.OnSurfaceVariant, "-")
+    minIco.AnchorPoint = Vector2.new(0.5, 0.5)
+    minIco.Position = UDim2.fromScale(0.5, 0.5)
+
     local closeBtn = Instance.new("TextButton")
     closeBtn.Name = "CloseButton"
     closeBtn.Size = UDim2.fromOffset(28, 28)
     closeBtn.Position = UDim2.new(1, -38, 0.5, -14)
-    closeBtn.BackgroundColor3 = Theme.SurfaceHigh
-    closeBtn.BackgroundTransparency = 0.5
-    closeBtn.Text = "✕"
-    closeBtn.TextColor3 = Theme.OnSurfaceVariant
-    closeBtn.Font = Enum.Font.GothamBold
-    closeBtn.TextSize = 12
+    closeBtn.BackgroundColor3 = Theme.SurfaceContainer
+    closeBtn.Text = ""
     closeBtn.AutoButtonColor = false
     closeBtn.Parent = header
-    MakeRounded(closeBtn, 8)
+    MakeRounded(closeBtn, 999)
+    local clIco = MakeIcon(closeBtn, "close", 15, Theme.Danger, "X")
+    clIco.AnchorPoint = Vector2.new(0.5, 0.5)
+    clIco.Position = UDim2.fromScale(0.5, 0.5)
+
+    minBtn.MouseButton1Click:Connect(function()
+        self.Minimized = true
+        self.Visible = false
+        main.Visible = false
+        shadow.Visible = false
+        miniPill.Visible = true
+    end)
+
+    miniPill.MouseButton1Click:Connect(function()
+        self.Minimized = false
+        self.Visible = true
+        miniPill.Visible = false
+        main.Visible = true
+        shadow.Visible = true
+    end)
 
     closeBtn.MouseButton1Click:Connect(function()
         self:Toggle()
     end)
 
-    -- Sidebar (Navigation Rail)
+    -- Viewport-clamped Dragging
+    local function attachDrag(handle, target, syncTarget)
+        local dragging, dragStart, startPos = false, nil, nil
+        table.insert(self.Connections, handle.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragStart = input.Position
+                startPos = target.Position
+            end
+        end))
+        table.insert(self.Connections, UserInputService.InputChanged:Connect(function(input)
+            if not dragging then return end
+            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                local delta = input.Position - dragStart
+                local cam = workspace.CurrentCamera
+                local vp = cam and cam.ViewportSize or Vector2.new(1920, 1080)
+                local absSize = target.AbsoluteSize
+                local baseX = startPos.X.Scale * vp.X + startPos.X.Offset + delta.X
+                local baseY = startPos.Y.Scale * vp.Y + startPos.Y.Offset + delta.Y
+                local halfW = absSize.X * target.AnchorPoint.X
+                local halfH = absSize.Y * target.AnchorPoint.Y
+                local newPos = UDim2.fromOffset(
+                    math.clamp(baseX, halfW + 6, math.max(halfW + 6, vp.X - absSize.X + halfW - 6)),
+                    math.clamp(baseY, halfH + 6, math.max(halfH + 6, vp.Y - absSize.Y + halfH - 6))
+                )
+                target.Position = newPos
+                if syncTarget then syncTarget.Position = newPos end
+            end
+        end))
+        table.insert(self.Connections, UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = false
+            end
+        end))
+    end
+    attachDrag(header, main, shadow)
+    attachDrag(miniPill, miniPill, nil)
+
+    -- Sidebar (Tonal Navigation Rail)
     local rail = Instance.new("Frame")
     rail.Name = "NavigationRail"
-    rail.Size = UDim2.new(0, 145, 1, -48)
-    rail.Position = UDim2.fromOffset(0, 48)
-    rail.BackgroundColor3 = Theme.SurfaceContainer
-    rail.BackgroundTransparency = Theme.SurfaceContainerTrans + 0.1
+    rail.Size = UDim2.new(0, 152, 1, -52)
+    rail.Position = UDim2.fromOffset(0, 52)
+    rail.BackgroundColor3 = Theme.SurfaceLow
     rail.BorderSizePixel = 0
     rail.Parent = main
 
@@ -257,16 +392,16 @@ function LiquidGlass.new(config)
     -- Content Viewport
     local viewport = Instance.new("Frame")
     viewport.Name = "ContentViewport"
-    viewport.Size = UDim2.new(1, -155, 1, -58)
-    viewport.Position = UDim2.fromOffset(150, 53)
+    viewport.Size = UDim2.new(1, -162, 1, -62)
+    viewport.Position = UDim2.fromOffset(157, 57)
     viewport.BackgroundTransparency = 1
     viewport.Parent = main
     self.Viewport = viewport
     self.Rail = rail
 
-    -- Keybind Toggle Listener & Panic Listener
+    -- Keybind Toggle Listener & Panic Listener (with TextBox focus guard)
     local keyConn = UserInputService.InputBegan:Connect(function(input, processed)
-        if processed then return end
+        if processed or UserInputService:GetFocusedTextBox() then return end
         if input.KeyCode == self.Keybind then
             self:Toggle()
         elseif input.KeyCode == self.PanicKey then
@@ -279,33 +414,26 @@ function LiquidGlass.new(config)
 end
 
 function LiquidGlass:Toggle()
-    self.Visible = not self.Visible
-    local shadowTrans = self.Visible and 0.35 or 1
+    if self.Minimized then
+        self.Minimized = false
+        self.MiniPill.Visible = false
+        self.Visible = true
+    else
+        self.Visible = not self.Visible
+    end
 
     if self.Visible then
         self.Main.Visible = true
         self.Shadow.Visible = true
-        Tween(self.Main, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
-            Position = UDim2.fromScale(0.5, 0.5)
-        })
-        Tween(self.Shadow, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
-            Position = UDim2.fromScale(0.5, 0.5),
-            ImageTransparency = shadowTrans
+        Tween(self.Shadow, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+            ImageTransparency = 0.45
         })
     else
-        Tween(self.Main, TweenInfo.new(0.2, Enum.EasingStyle.Cubic, Enum.EasingDirection.In), {
-            Position = UDim2.new(0.5, 0, 0.5, 25)
-        })
-        Tween(self.Shadow, TweenInfo.new(0.2, Enum.EasingStyle.Cubic, Enum.EasingDirection.In), {
-            Position = UDim2.new(0.5, 0, 0.5, 25),
+        Tween(self.Shadow, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
             ImageTransparency = 1
         })
-        task.delay(0.2, function()
-            if not self.Visible then
-                self.Main.Visible = false
-                self.Shadow.Visible = false
-            end
-        end)
+        self.Main.Visible = false
+        self.Shadow.Visible = false
     end
 end
 
@@ -319,20 +447,23 @@ function LiquidGlass:OnUnload(callback)
 end
 
 function LiquidGlass:Unload()
-    -- Fire user unload hooks first
+    if self._AutoSaveTask then
+        pcall(task.cancel, self._AutoSaveTask)
+        self._AutoSaveTask = nil
+    end
+
     for _, hook in ipairs(self.UnloadHooks) do
         pcall(hook)
     end
     self.UnloadHooks = {}
 
-    -- Disconnect internal UI connections
     for _, conn in ipairs(self.Connections) do
         pcall(function() conn:Disconnect() end)
     end
     self.Connections = {}
 
     if self.ScreenGui then
-        self.ScreenGui:Destroy()
+        pcall(function() self.ScreenGui:Destroy() end)
         self.ScreenGui = nil
     end
 
@@ -340,6 +471,8 @@ function LiquidGlass:Unload()
         getgenv()._LiquidGlassUIInstance = nil
     end
 end
+
+LiquidGlass.Destroy = LiquidGlass.Unload
 
 -- ====================================================================
 -- CONFIG / SAVE MANAGER
@@ -428,24 +561,22 @@ function LiquidGlass:CreateTab(name, iconText)
     local tab = {}
     iconText = iconText or "•"
 
-    -- Rail Segment Button
     local railBtn = Instance.new("TextButton")
     railBtn.Name = "Tab_" .. name
     railBtn.Size = UDim2.new(1, -16, 0, 36)
-    railBtn.BackgroundColor3 = Theme.SurfaceContainer
-    railBtn.BackgroundTransparency = 1
+    railBtn.BackgroundColor3 = Theme.SurfaceLow
     railBtn.AutoButtonColor = false
     railBtn.Text = ""
     railBtn.Parent = self.Rail
-    MakeRounded(railBtn, 8)
+    MakeRounded(railBtn, 999)
 
     local icon = Instance.new("TextLabel")
-    icon.Size = UDim2.fromOffset(24, 24)
-    icon.Position = UDim2.fromOffset(10, 6)
+    icon.Size = UDim2.fromOffset(22, 22)
+    icon.Position = UDim2.fromOffset(12, 7)
     icon.BackgroundTransparency = 1
     icon.Text = iconText
     icon.TextColor3 = Theme.OnSurfaceVariant
-    icon.Font = Enum.Font.GothamBold
+    icon.FontFace = FONT_BOLD
     icon.TextSize = 13
     icon.Parent = railBtn
 
@@ -455,19 +586,20 @@ function LiquidGlass:CreateTab(name, iconText)
     label.BackgroundTransparency = 1
     label.Text = name
     label.TextColor3 = Theme.OnSurfaceVariant
-    label.Font = Enum.Font.GothamMedium
+    label.FontFace = FONT_BOLD
     label.TextSize = 12
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.Parent = railBtn
 
-    -- Page Container
     local page = Instance.new("ScrollingFrame")
     page.Name = "Page_" .. name
     page.Size = UDim2.fromScale(1, 1)
     page.BackgroundTransparency = 1
     page.BorderSizePixel = 0
     page.ScrollBarThickness = 3
-    page.ScrollBarImageColor3 = Theme.Primary
+    page.ScrollBarImageColor3 = Theme.Outline
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.CanvasSize = UDim2.fromOffset(0, 0)
     page.Visible = false
     page.Parent = self.Viewport
 
@@ -479,36 +611,33 @@ function LiquidGlass:CreateTab(name, iconText)
     local pagePad = Instance.new("UIPadding")
     pagePad.PaddingTop = UDim.new(0, 4)
     pagePad.PaddingRight = UDim.new(0, 8)
+    pagePad.PaddingBottom = UDim.new(0, 8)
     pagePad.Parent = page
 
-    -- Selection Indicator Pill
     local activePill = Instance.new("Frame")
     activePill.Name = "ActivePill"
-    activePill.Size = UDim2.new(0, 3, 0, 20)
-    activePill.Position = UDim2.fromOffset(2, 8)
+    activePill.Size = UDim2.new(0, 4, 0, 18)
+    activePill.Position = UDim2.fromOffset(5, 9)
     activePill.BackgroundColor3 = Theme.Primary
     activePill.BorderSizePixel = 0
     activePill.Visible = false
     activePill.Parent = railBtn
-    MakeRounded(activePill, 2)
+    MakeRounded(activePill, 999)
 
     local function Select()
         for _, otherTab in ipairs(self.Tabs) do
             otherTab.Page.Visible = false
             otherTab.ActivePill.Visible = false
-            Tween(otherTab.RailBtn, TweenInfo.new(0.2), { BackgroundTransparency = 1 })
-            Tween(otherTab.Label, TweenInfo.new(0.2), { TextColor3 = Theme.OnSurfaceVariant })
-            Tween(otherTab.Icon, TweenInfo.new(0.2), { TextColor3 = Theme.OnSurfaceVariant })
+            Tween(otherTab.RailBtn, TweenInfo.new(0.18), { BackgroundColor3 = Theme.SurfaceLow })
+            Tween(otherTab.Label, TweenInfo.new(0.18), { TextColor3 = Theme.OnSurfaceVariant })
+            Tween(otherTab.Icon, TweenInfo.new(0.18), { TextColor3 = Theme.OnSurfaceVariant })
         end
 
         page.Visible = true
         activePill.Visible = true
-        Tween(railBtn, TweenInfo.new(0.2), {
-            BackgroundColor3 = Theme.PrimaryContainer,
-            BackgroundTransparency = 0.6
-        })
-        Tween(label, TweenInfo.new(0.2), { TextColor3 = Theme.OnSurface })
-        Tween(icon, TweenInfo.new(0.2), { TextColor3 = Theme.Primary })
+        Tween(railBtn, TweenInfo.new(0.18), { BackgroundColor3 = Theme.SecondaryContainer })
+        Tween(label, TweenInfo.new(0.18), { TextColor3 = Theme.OnSecondaryContainer })
+        Tween(icon, TweenInfo.new(0.18), { TextColor3 = Theme.Primary })
         self.ActiveTab = tab
     end
 
@@ -524,57 +653,54 @@ function LiquidGlass:CreateTab(name, iconText)
     if #self.Tabs == 1 then Select() end
 
     -- ================================================================
-    -- COMPONENT FACTORIES (MD3 CONTROLS)
+    -- COMPONENT FACTORIES (SAKURA MD3 CONTROLS)
     -- ================================================================
     function tab:AddSection(text)
         local header = Instance.new("TextLabel")
-        header.Size = UDim2.new(1, 0, 0, 24)
+        header.Size = UDim2.new(1, 0, 0, 22)
         header.BackgroundTransparency = 1
         header.Text = string.upper(text)
         header.TextColor3 = Theme.Primary
-        header.Font = Enum.Font.GothamBold
+        header.FontFace = FONT_BOLD
         header.TextSize = 10
         header.TextXAlignment = Enum.TextXAlignment.Left
         header.Parent = page
 
         local pad = Instance.new("UIPadding")
         pad.PaddingLeft = UDim.new(0, 6)
-        pad.PaddingTop = UDim.new(0, 6)
+        pad.PaddingTop = UDim.new(0, 4)
         pad.Parent = header
         return header
     end
 
     function tab:AddButton(text, callback)
         local card = Instance.new("Frame")
-        card.Size = UDim2.new(1, 0, 0, 38)
-        card.BackgroundColor3 = Theme.SurfaceHigh
-        card.BackgroundTransparency = 0.55
+        card.Size = UDim2.new(1, 0, 0, 40)
+        card.BackgroundColor3 = Theme.SurfaceContainer
+        card.BorderSizePixel = 0
         card.Parent = page
-        MakeRounded(card, 10)
-        local stroke = MakeStroke(card, Theme.BorderSubtle, 0.90, 1)
+        MakeRounded(card, 16)
 
         local b = Instance.new("TextButton")
         b.Size = UDim2.fromScale(1, 1)
         b.BackgroundTransparency = 1
         b.Text = text
         b.TextColor3 = Theme.OnSurface
-        b.Font = Enum.Font.GothamMedium
+        b.FontFace = FONT_BOLD
         b.TextSize = 12
         b.AutoButtonColor = false
         b.Parent = card
 
         b.MouseEnter:Connect(function()
-            Tween(card, TweenInfo.new(0.18), { BackgroundTransparency = 0.35 })
-            Tween(stroke, TweenInfo.new(0.18), { Transparency = 0.65 })
+            Tween(card, TweenInfo.new(0.16), { BackgroundColor3 = Theme.SurfaceHigh })
         end)
         b.MouseLeave:Connect(function()
-            Tween(card, TweenInfo.new(0.18), { BackgroundTransparency = 0.55 })
-            Tween(stroke, TweenInfo.new(0.18), { Transparency = 0.90 })
+            Tween(card, TweenInfo.new(0.16), { BackgroundColor3 = Theme.SurfaceContainer })
         end)
         b.MouseButton1Click:Connect(function()
             Tween(card, TweenInfo.new(0.08), { BackgroundColor3 = Theme.PrimaryContainer })
-            task.delay(0.08, function()
-                Tween(card, TweenInfo.new(0.15), { BackgroundColor3 = Theme.SurfaceHigh })
+            task.delay(0.1, function()
+                Tween(card, TweenInfo.new(0.16), { BackgroundColor3 = Theme.SurfaceContainer })
             end)
             if callback then callback() end
         end)
@@ -585,70 +711,68 @@ function LiquidGlass:CreateTab(name, iconText)
         local state = default or false
 
         local card = Instance.new("Frame")
-        card.Size = UDim2.new(1, 0, 0, 42)
-        card.BackgroundColor3 = Theme.SurfaceHigh
-        card.BackgroundTransparency = 0.55
+        card.Size = UDim2.new(1, 0, 0, 48)
+        card.BackgroundColor3 = Theme.SurfaceContainer
+        card.BorderSizePixel = 0
         card.Parent = page
-        MakeRounded(card, 10)
-        local cStroke = MakeStroke(card, Theme.BorderSubtle, 0.90, 1)
+        MakeRounded(card, 16)
 
         local t = Instance.new("TextLabel")
-        t.Size = UDim2.new(1, -70, 1, 0)
+        t.Size = UDim2.new(1, -74, 1, 0)
         t.Position = UDim2.fromOffset(14, 0)
         t.BackgroundTransparency = 1
         t.Text = text
         t.TextColor3 = Theme.OnSurface
-        t.Font = Enum.Font.GothamMedium
+        t.FontFace = FONT_SANS
         t.TextSize = 12
         t.TextXAlignment = Enum.TextXAlignment.Left
         t.Parent = card
 
-        -- MD3 Pill Switch Track
-        local switch = Instance.new("TextButton")
-        switch.Name = "SwitchTrack"
-        switch.Size = UDim2.fromOffset(42, 22)
-        switch.Position = UDim2.new(1, -54, 0.5, -11)
-        switch.BackgroundColor3 = state and Theme.Primary or Theme.SurfaceContainer
-        switch.BackgroundTransparency = state and 0.1 or 0.3
-        switch.Text = ""
-        switch.AutoButtonColor = false
-        switch.Parent = card
-        MakeRounded(switch, 11)
-        local swStroke = MakeStroke(switch, state and Theme.Primary or Theme.Outline, state and 0.5 or 0.7, 1)
+        -- M3 Expanding-Thumb Switch (48x28)
+        local swTrack = Instance.new("TextButton")
+        swTrack.Name = "SwitchTrack"
+        swTrack.Size = UDim2.fromOffset(48, 28)
+        swTrack.Position = UDim2.new(1, -60, 0.5, -14)
+        swTrack.BackgroundColor3 = state and Theme.Primary or Theme.SurfaceHigh
+        swTrack.Text = ""
+        swTrack.AutoButtonColor = false
+        swTrack.Parent = card
+        MakeRounded(swTrack, 999)
+        local swStroke = MakeStroke(swTrack, state and Theme.Primary or Theme.Outline, 0, 1.5)
 
-        -- Thumb
         local thumb = Instance.new("Frame")
         thumb.Name = "Thumb"
-        thumb.Size = UDim2.fromOffset(16, 16)
-        thumb.Position = state and UDim2.fromOffset(23, 3) or UDim2.fromOffset(3, 3)
-        thumb.BackgroundColor3 = state and Theme.OnPrimary or Theme.OnSurfaceVariant
+        thumb.AnchorPoint = Vector2.new(0.5, 0.5)
+        thumb.Size = state and UDim2.fromOffset(20, 20) or UDim2.fromOffset(14, 14)
+        thumb.Position = state and UDim2.new(1, -14, 0.5, 0) or UDim2.new(0, 14, 0.5, 0)
+        thumb.BackgroundColor3 = state and Theme.OnPrimary or Theme.Outline
         thumb.BorderSizePixel = 0
-        thumb.Parent = switch
-        MakeRounded(thumb, 8)
+        thumb.Parent = swTrack
+        MakeRounded(thumb, 999)
+
+        local checkIco = MakeIcon(thumb, "check", 13, Theme.PrimaryContainer, "v")
+        checkIco.AnchorPoint = Vector2.new(0.5, 0.5)
+        checkIco.Position = UDim2.fromScale(0.5, 0.5)
+        checkIco.Visible = state
 
         local function UpdateState(val)
             state = val
-            local targetPos = state and UDim2.fromOffset(23, 3) or UDim2.fromOffset(3, 3)
-            local targetTrackCol = state and Theme.Primary or Theme.SurfaceContainer
-            local targetThumbCol = state and Theme.OnPrimary or Theme.OnSurfaceVariant
-            local targetTrans = state and 0.1 or 0.3
-
-            Tween(thumb, TweenInfo.new(0.22, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
-                Position = targetPos,
-                BackgroundColor3 = targetThumbCol
+            Tween(swTrack, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                BackgroundColor3 = state and Theme.Primary or Theme.SurfaceHigh
             })
-            Tween(switch, TweenInfo.new(0.2), {
-                BackgroundColor3 = targetTrackCol,
-                BackgroundTransparency = targetTrans
-            })
-            Tween(swStroke, TweenInfo.new(0.2), {
+            Tween(swStroke, TweenInfo.new(0.16), {
                 Color = state and Theme.Primary or Theme.Outline
             })
-
+            Tween(thumb, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                Size = state and UDim2.fromOffset(20, 20) or UDim2.fromOffset(14, 14),
+                Position = state and UDim2.new(1, -14, 0.5, 0) or UDim2.new(0, 14, 0.5, 0),
+                BackgroundColor3 = state and Theme.OnPrimary or Theme.Outline
+            })
+            checkIco.Visible = state
             if callback then callback(state) end
         end
 
-        switch.MouseButton1Click:Connect(function()
+        swTrack.MouseButton1Click:Connect(function()
             UpdateState(not state)
         end)
 
@@ -656,11 +780,7 @@ function LiquidGlass:CreateTab(name, iconText)
             Set = UpdateState,
             Get = function() return state end
         }
-
-        if flag then
-            self.Flags[flag] = toggleObj
-        end
-
+        if flag then self.Flags[flag] = toggleObj end
         return toggleObj
     end
 
@@ -668,98 +788,115 @@ function LiquidGlass:CreateTab(name, iconText)
         local value = default or min
 
         local card = Instance.new("Frame")
-        card.Size = UDim2.new(1, 0, 0, 52)
-        card.BackgroundColor3 = Theme.SurfaceHigh
-        card.BackgroundTransparency = 0.55
+        card.Size = UDim2.new(1, 0, 0, 58)
+        card.BackgroundColor3 = Theme.SurfaceContainer
+        card.BorderSizePixel = 0
         card.Parent = page
-        MakeRounded(card, 10)
-        MakeStroke(card, Theme.BorderSubtle, 0.90, 1)
+        MakeRounded(card, 16)
 
         local label = Instance.new("TextLabel")
-        label.Size = UDim2.new(1, -70, 0, 20)
+        label.Size = UDim2.new(1, -88, 0, 20)
         label.Position = UDim2.fromOffset(14, 8)
         label.BackgroundTransparency = 1
         label.Text = text
         label.TextColor3 = Theme.OnSurface
-        label.Font = Enum.Font.GothamMedium
+        label.FontFace = FONT_SANS
         label.TextSize = 12
         label.TextXAlignment = Enum.TextXAlignment.Left
         label.Parent = card
 
+        local valPill = Instance.new("Frame")
+        valPill.Size = UDim2.fromOffset(56, 20)
+        valPill.Position = UDim2.new(1, -68, 0, 8)
+        valPill.BackgroundColor3 = Theme.PrimaryContainer
+        valPill.BorderSizePixel = 0
+        valPill.Parent = card
+        MakeRounded(valPill, 999)
+
         local valLabel = Instance.new("TextLabel")
-        valLabel.Size = UDim2.fromOffset(50, 20)
-        valLabel.Position = UDim2.new(1, -64, 0, 8)
+        valLabel.Size = UDim2.fromScale(1, 1)
         valLabel.BackgroundTransparency = 1
         valLabel.Text = tostring(value)
-        valLabel.TextColor3 = Theme.Primary
-        valLabel.Font = Enum.Font.GothamBold
-        valLabel.TextSize = 12
-        valLabel.TextXAlignment = Enum.TextXAlignment.Right
-        valLabel.Parent = card
+        valLabel.TextColor3 = Theme.OnPrimaryContainer
+        valLabel.FontFace = FONT_MONO
+        valLabel.TextSize = 11
+        valLabel.TextXAlignment = Enum.TextXAlignment.Center
+        valLabel.Parent = valPill
 
-        -- Track
-        local track = Instance.new("Frame")
-        track.Size = UDim2.new(1, -28, 0, 6)
-        track.Position = UDim2.fromOffset(14, 34)
-        track.BackgroundColor3 = Theme.SurfaceContainer
-        track.BackgroundTransparency = 0.3
-        track.BorderSizePixel = 0
-        track.Parent = card
-        MakeRounded(track, 3)
+        -- M3 Expressive Slider Track (10px)
+        local barTrack = Instance.new("Frame")
+        barTrack.Size = UDim2.new(1, -28, 0, 10)
+        barTrack.Position = UDim2.fromOffset(14, 38)
+        barTrack.BackgroundColor3 = Theme.SurfaceHigh
+        barTrack.BorderSizePixel = 0
+        barTrack.Parent = card
+        MakeRounded(barTrack, 999)
 
-        -- Progress Fill
+        local initPct = math.clamp((value - min) / math.max(max - min, 1e-6), 0, 1)
         local fill = Instance.new("Frame")
-        fill.Size = UDim2.new(math.clamp((value - min) / (max - min), 0, 1), 0, 1, 0)
+        fill.Size = UDim2.fromScale(initPct, 1)
         fill.BackgroundColor3 = Theme.Primary
         fill.BorderSizePixel = 0
-        fill.Parent = track
-        MakeRounded(fill, 3)
+        fill.Parent = barTrack
+        MakeRounded(fill, 999)
+
+        local thumbBar = Instance.new("Frame")
+        thumbBar.AnchorPoint = Vector2.new(0.5, 0.5)
+        thumbBar.Size = UDim2.fromOffset(4, 20)
+        thumbBar.Position = UDim2.fromScale(initPct, 0.5)
+        thumbBar.BackgroundColor3 = Theme.Primary
+        thumbBar.BorderSizePixel = 0
+        thumbBar.Parent = barTrack
+        MakeRounded(thumbBar, 999)
+        MakeStroke(thumbBar, Theme.SurfaceContainer, 0, 2.5)
+
+        local hitArea = Instance.new("TextButton")
+        hitArea.Size = UDim2.new(1, -20, 0, 26)
+        hitArea.Position = UDim2.fromOffset(10, 30)
+        hitArea.BackgroundTransparency = 1
+        hitArea.Text = ""
+        hitArea.Parent = card
 
         local draggingSlider = false
-
         local function UpdateFromInput(input)
-            local relX = math.clamp(input.Position.X - track.AbsolutePosition.X, 0, track.AbsoluteSize.X)
-            local pct = relX / track.AbsoluteSize.X
+            local relX = math.clamp(input.Position.X - barTrack.AbsolutePosition.X, 0, math.max(barTrack.AbsoluteSize.X, 1))
+            local pct = relX / math.max(barTrack.AbsoluteSize.X, 1)
             value = math.floor(min + (max - min) * pct)
             valLabel.Text = tostring(value)
-            fill.Size = UDim2.new(pct, 0, 1, 0)
+            fill.Size = UDim2.fromScale(pct, 1)
+            thumbBar.Position = UDim2.fromScale(pct, 0.5)
             if callback then callback(value) end
         end
 
-        track.InputBegan:Connect(function(input)
+        table.insert(self.Connections, hitArea.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 draggingSlider = true
                 UpdateFromInput(input)
             end
-        end)
-
-        UserInputService.InputEnded:Connect(function(input)
+        end))
+        table.insert(self.Connections, UserInputService.InputEnded:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 draggingSlider = false
             end
-        end)
-
-        UserInputService.InputChanged:Connect(function(input)
+        end))
+        table.insert(self.Connections, UserInputService.InputChanged:Connect(function(input)
             if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
                 UpdateFromInput(input)
             end
-        end)
+        end))
 
         local sliderObj = {
             Set = function(val)
                 value = math.clamp(val, min, max)
                 valLabel.Text = tostring(value)
-                local pct = (value - min) / (max - min)
-                fill.Size = UDim2.new(pct, 0, 1, 0)
+                local pct = (value - min) / math.max(max - min, 1e-6)
+                fill.Size = UDim2.fromScale(pct, 1)
+                thumbBar.Position = UDim2.fromScale(pct, 0.5)
                 if callback then callback(value) end
             end,
             Get = function() return value end
         }
-
-        if flag then
-            self.Flags[flag] = sliderObj
-        end
-
+        if flag then self.Flags[flag] = sliderObj end
         return sliderObj
     end
 
@@ -769,40 +906,39 @@ function LiquidGlass:CreateTab(name, iconText)
         local isOpen = false
 
         local card = Instance.new("Frame")
-        card.Size = UDim2.new(1, 0, 0, 42)
-        card.BackgroundColor3 = Theme.SurfaceHigh
-        card.BackgroundTransparency = 0.55
+        card.Size = UDim2.new(1, 0, 0, 48)
+        card.BackgroundColor3 = Theme.SurfaceContainer
+        card.BorderSizePixel = 0
         card.ClipsDescendants = true
         card.Parent = page
-        MakeRounded(card, 10)
-        MakeStroke(card, Theme.BorderSubtle, 0.90, 1)
+        MakeRounded(card, 16)
 
         local titleLabel = Instance.new("TextLabel")
-        titleLabel.Size = UDim2.new(1, -140, 0, 42)
+        titleLabel.Size = UDim2.new(1, -148, 0, 48)
         titleLabel.Position = UDim2.fromOffset(14, 0)
         titleLabel.BackgroundTransparency = 1
         titleLabel.Text = text
         titleLabel.TextColor3 = Theme.OnSurface
-        titleLabel.Font = Enum.Font.GothamMedium
+        titleLabel.FontFace = FONT_SANS
         titleLabel.TextSize = 12
         titleLabel.TextXAlignment = Enum.TextXAlignment.Left
         titleLabel.Parent = card
 
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(0, 120, 0, 26)
-        btn.Position = UDim2.new(1, -130, 0, 8)
-        btn.BackgroundColor3 = Theme.SurfaceContainer
-        btn.BackgroundTransparency = 0.3
+        btn.Size = UDim2.new(0, 126, 0, 28)
+        btn.Position = UDim2.new(1, -138, 0, 10)
+        btn.BackgroundColor3 = Theme.SecondaryContainer
         btn.Text = tostring(current) .. " ▾"
-        btn.TextColor3 = Theme.Primary
-        btn.Font = Enum.Font.GothamBold
+        btn.TextColor3 = Theme.OnSecondaryContainer
+        btn.FontFace = FONT_BOLD
         btn.TextSize = 11
+        btn.AutoButtonColor = false
         btn.Parent = card
-        MakeRounded(btn, 6)
+        MakeRounded(btn, 999)
 
         local optList = Instance.new("Frame")
-        optList.Size = UDim2.new(1, -28, 0, #options * 26)
-        optList.Position = UDim2.fromOffset(14, 46)
+        optList.Size = UDim2.new(1, -28, 0, #options * 28)
+        optList.Position = UDim2.fromOffset(14, 50)
         optList.BackgroundTransparency = 1
         optList.Parent = card
 
@@ -819,23 +955,25 @@ function LiquidGlass:CreateTab(name, iconText)
         local function ToggleOpen()
             isOpen = not isOpen
             btn.Text = tostring(current) .. (isOpen and " ▴" or " ▾")
-            local targetH = isOpen and (46 + #options * 30 + 6) or 42
-            Tween(card, TweenInfo.new(0.2, Enum.EasingStyle.Cubic), { Size = UDim2.new(1, 0, 0, targetH) })
+            local targetH = isOpen and (52 + #options * 32 + 6) or 48
+            Tween(card, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+                Size = UDim2.new(1, 0, 0, targetH)
+            })
         end
 
         btn.MouseButton1Click:Connect(ToggleOpen)
 
         for _, opt in ipairs(options) do
             local optBtn = Instance.new("TextButton")
-            optBtn.Size = UDim2.new(1, 0, 0, 26)
-            optBtn.BackgroundColor3 = Theme.SurfaceContainer
-            optBtn.BackgroundTransparency = 0.5
+            optBtn.Size = UDim2.new(1, 0, 0, 28)
+            optBtn.BackgroundColor3 = Theme.SurfaceHigh
             optBtn.Text = tostring(opt)
-            optBtn.TextColor3 = Theme.OnSurfaceVariant
-            optBtn.Font = Enum.Font.Gotham
+            optBtn.TextColor3 = Theme.OnSurface
+            optBtn.FontFace = FONT_SANS
             optBtn.TextSize = 11
+            optBtn.AutoButtonColor = false
             optBtn.Parent = optList
-            MakeRounded(optBtn, 4)
+            MakeRounded(optBtn, 12)
 
             optBtn.MouseButton1Click:Connect(function()
                 SetOption(opt)
@@ -854,55 +992,55 @@ function LiquidGlass:CreateTab(name, iconText)
     return tab
 end
 
--- Notification Toast System (Floating Acrylic Pill)
+-- Notification Toast System (Sakura M3 Snackbar/Toast)
 function LiquidGlass:Notify(title, message, duration)
+    if not self.ScreenGui then return end
     duration = duration or 3
     local toast = Instance.new("Frame")
     toast.Name = "ToastNotification"
-    toast.Size = UDim2.fromOffset(260, 56)
-    toast.Position = UDim2.new(1, 300, 1, -24)
+    toast.Size = UDim2.fromOffset(276, 58)
+    toast.Position = UDim2.new(1, 310, 1, -24)
     toast.AnchorPoint = Vector2.new(1, 1)
-    toast.BackgroundColor3 = Theme.Surface
-    toast.BackgroundTransparency = 0.15
+    toast.BackgroundColor3 = Theme.SurfaceLow
     toast.BorderSizePixel = 0
     toast.Parent = self.ScreenGui
 
-    MakeRounded(toast, 12)
-    MakeStroke(toast, Theme.Primary, 0.4, 1.2)
+    MakeRounded(toast, 16)
+    MakeStroke(toast, Theme.Primary, 0.35, 1)
 
     local t = Instance.new("TextLabel")
     t.Size = UDim2.new(1, -24, 0, 18)
-    t.Position = UDim2.fromOffset(12, 8)
+    t.Position = UDim2.fromOffset(14, 9)
     t.BackgroundTransparency = 1
     t.Text = title
     t.TextColor3 = Theme.OnSurface
-    t.Font = Enum.Font.GothamBold
+    t.FontFace = FONT_BOLD
     t.TextSize = 12
     t.TextXAlignment = Enum.TextXAlignment.Left
     t.Parent = toast
 
     local m = Instance.new("TextLabel")
     m.Size = UDim2.new(1, -24, 0, 16)
-    m.Position = UDim2.fromOffset(12, 26)
+    m.Position = UDim2.fromOffset(14, 29)
     m.BackgroundTransparency = 1
     m.Text = message
     m.TextColor3 = Theme.OnSurfaceVariant
-    m.Font = Enum.Font.Gotham
-    m.TextSize = 10
+    m.FontFace = FONT_SANS
+    m.TextSize = 11
     m.TextXAlignment = Enum.TextXAlignment.Left
     m.Parent = toast
 
-    Tween(toast, TweenInfo.new(0.3, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
+    Tween(toast, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
         Position = UDim2.new(1, -24, 1, -24)
     })
 
     task.delay(duration, function()
         if toast and toast.Parent then
-            local tw = Tween(toast, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.In), {
-                Position = UDim2.new(1, 300, 1, -24)
+            local tw = Tween(toast, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+                Position = UDim2.new(1, 310, 1, -24)
             })
             tw.Completed:Connect(function()
-                toast:Destroy()
+                if toast then toast:Destroy() end
             end)
         end
     end)
