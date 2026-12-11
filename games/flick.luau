@@ -1,4 +1,4 @@
--- [FPS] Flick — Sakura Material You (MD3) Script
+-- [FPS] Flick — Potassium floating interface
 -- PlaceId: 136801880565837 | GameId: 8795154789
 
 local env = (type(getgenv) == "function" and getgenv()) or _G
@@ -6,11 +6,17 @@ if type(env._FlickSakuraCleanup) == "function" then
 	pcall(env._FlickSakuraCleanup)
 end
 
+local PotassiumUI = env.PotassiumUI
+if not PotassiumUI then
+	local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+	local cacheBust = "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+	PotassiumUI = loadstring(game:HttpGet(url .. cacheBust))()
+end
+
 -- Services
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
@@ -108,117 +114,22 @@ end
 
 local restoreHooks = {}
 local panicHidden = false
-local minimized = false
+local panicMinimized = false
 local activeRebind = nil
-local ScreenGui, Window, MiniPill, FovCircle, overlayFolder
+local ScreenGui, FovCircle, overlayFolder
+local Hub
 local uiRefreshers = {}
-
--- Material Icons (OpenType ligatures)
-local ICON_URL = "https://raw.githubusercontent.com/google/material-design-icons/master/font/MaterialIcons-Regular.ttf"
-local ASSET_DIR = "sakura_assets"
-local TTF_PATH = ASSET_DIR .. "/MaterialIcons-Regular.ttf"
-local JSON_PATH = ASSET_DIR .. "/MaterialIcons-Regular.json"
-
-local iconFontFace, iconFontLoaded = nil, false
-pcall(function()
-	if type(getcustomasset) ~= "function" or type(writefile) ~= "function" then return end
-	if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(ASSET_DIR) then
-		makefolder(ASSET_DIR)
-	end
-	local hasTtf = type(isfile) == "function" and isfile(TTF_PATH)
-	if not hasTtf and type(game.HttpGet) == "function" then
-		local data = game:HttpGet(ICON_URL)
-		if type(data) == "string" and #data > 50000 then
-			writefile(TTF_PATH, data)
-			hasTtf = true
-		end
-	end
-	if hasTtf then
-		writefile(JSON_PATH, HttpService:JSONEncode({
-			name = "MaterialIcons",
-			faces = { { name = "Regular", weight = 400, style = "normal", assetId = getcustomasset(TTF_PATH) } },
-		}))
-		iconFontFace = Font.new(getcustomasset(JSON_PATH))
-		iconFontLoaded = true
-	end
-end)
+local refreshingUI = false
+local bindingChangedAt = -math.huge
 
 local FONT_SANS = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal)
-local FONT_BOLD = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
-local FONT_MONO = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal)
 
--- Sakura Rose M3 Tonal Palette
+-- Keep the existing gameplay overlay colors.
 local M3 = {
-	surface = Color3.fromRGB(36, 25, 31),
-	surfaceLow = Color3.fromRGB(45, 31, 38),
-	surfaceContainer = Color3.fromRGB(54, 38, 46),
-	surfaceHigh = Color3.fromRGB(66, 47, 57),
-	onSurface = Color3.fromRGB(246, 232, 238),
-	onSurfaceVar = Color3.fromRGB(205, 174, 187),
 	primary = Color3.fromRGB(244, 167, 196),
-	onPrimary = Color3.fromRGB(64, 24, 42),
-	primaryCont = Color3.fromRGB(108, 49, 76),
 	onPrimaryCont = Color3.fromRGB(252, 222, 234),
-	secCont = Color3.fromRGB(88, 52, 69),
-	onSecCont = Color3.fromRGB(249, 226, 236),
-	outline = Color3.fromRGB(132, 98, 113),
-	danger = Color3.fromRGB(242, 140, 155),
 	botCol = Color3.fromRGB(255, 196, 130),
 }
-
-local function tween(obj, props, dur)
-	local tw = TweenService:Create(obj, TweenInfo.new(dur or 0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
-	tw:Play()
-	return tw
-end
-
-local function makeCorner(parent, px)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, px)
-	c.Parent = parent
-	return c
-end
-
-local function makePad(parent, l, r, t, b)
-	local u = Instance.new("UIPadding")
-	u.PaddingLeft = UDim.new(0, l)
-	u.PaddingRight = UDim.new(0, r)
-	u.PaddingTop = UDim.new(0, t)
-	u.PaddingBottom = UDim.new(0, b)
-	u.Parent = parent
-	return u
-end
-
-local function makeText(parent, txt, size, face, col, align)
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Text = txt
-	l.TextSize = size
-	l.FontFace = face or FONT_SANS
-	l.TextColor3 = col or M3.onSurface
-	l.TextXAlignment = align or Enum.TextXAlignment.Left
-	l.Parent = parent
-	return l
-end
-
-local function makeIcon(parent, ligature, sizePx, col, fallback)
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromOffset(sizePx + 4, sizePx + 4)
-	l.TextSize = sizePx
-	l.TextColor3 = col or M3.onSurface
-	l.TextXAlignment = Enum.TextXAlignment.Center
-	l.TextYAlignment = Enum.TextYAlignment.Center
-	if iconFontLoaded and iconFontFace then
-		l.FontFace = iconFontFace
-		l.Text = ligature
-	else
-		l.FontFace = FONT_BOLD
-		l.Text = fallback or string.upper(string.sub(ligature, 1, 1))
-	end
-	l.Parent = parent
-	return l
-end
 
 -- ============================================================================
 -- ENGINE LOGIC (Flick)
@@ -473,7 +384,7 @@ local function updateOverlays()
 end
 
 -- ============================================================================
--- SAKURA MATERIAL YOU UI
+-- SHARED POTASSIUM UI & GAMEPLAY OVERLAYS
 -- ============================================================================
 
 local guiParent = CoreGui
@@ -485,7 +396,7 @@ elseif LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") then
 end
 
 ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "FlickSuiteMD3"
+ScreenGui.Name = "FlickSuiteOverlays"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -506,575 +417,135 @@ FovCircle.Active = false
 FovCircle.Selectable = false
 FovCircle.Visible = false
 FovCircle.Parent = ScreenGui
-makeCorner(FovCircle, 999)
+local fovCorner = Instance.new("UICorner")
+fovCorner.CornerRadius = UDim.new(1, 0)
+fovCorner.Parent = FovCircle
 local fovStroke = Instance.new("UIStroke")
 fovStroke.Color = M3.primary
 fovStroke.Transparency = 0.45
 fovStroke.Thickness = 1.5
 fovStroke.Parent = FovCircle
 
-Window = Instance.new("Frame")
-Window.Name = "Window"
-Window.AnchorPoint = Vector2.new(0.5, 0.5)
-Window.Position = UDim2.fromScale(0.5, 0.5)
-Window.Size = UDim2.fromOffset(470, 440)
-Window.BackgroundColor3 = M3.surface
-Window.BorderSizePixel = 0
-Window.Parent = ScreenGui
-makeCorner(Window, 24)
-makePad(Window, 14, 14, 14, 14)
-
-local winStroke = Instance.new("UIStroke")
-winStroke.Color = M3.surfaceHigh
-winStroke.Thickness = 1
-winStroke.Parent = Window
-
-local uiScale = Instance.new("UIScale")
-uiScale.Scale = 1
-uiScale.Parent = Window
-
-local function updateAdaptiveScale()
-	local cam = workspace.CurrentCamera
-	if not cam then return end
-	local vp = cam.ViewportSize
-	uiScale.Scale = math.clamp(math.min(vp.X / 1100, vp.Y / 720), 0.78, 1.15)
-end
-updateAdaptiveScale()
-
-local winLayout = Instance.new("UIListLayout")
-winLayout.SortOrder = Enum.SortOrder.LayoutOrder
-winLayout.Padding = UDim.new(0, 10)
-winLayout.Parent = Window
-
-local Header = Instance.new("Frame")
-Header.Size = UDim2.new(1, 0, 0, 40)
-Header.BackgroundTransparency = 1
-Header.LayoutOrder = 1
-Header.Parent = Window
-
-local Avatar = Instance.new("Frame")
-Avatar.Size = UDim2.fromOffset(36, 36)
-Avatar.BackgroundColor3 = M3.primaryCont
-Avatar.BorderSizePixel = 0
-Avatar.Parent = Header
-makeCorner(Avatar, 12)
-local avIco = makeIcon(Avatar, "bolt", 18, M3.onPrimaryCont, "F")
-avIco.AnchorPoint = Vector2.new(0.5, 0.5)
-avIco.Position = UDim2.fromScale(0.5, 0.5)
-
-local titleLbl = makeText(Header, "Flick Suite", 15, FONT_BOLD, M3.onSurface)
-titleLbl.Size = UDim2.new(1, -135, 0, 18)
-titleLbl.Position = UDim2.fromOffset(46, 2)
-
-local subLbl = makeText(Header, "Sakura MD3 · Aim & Visuals", 11, FONT_SANS, M3.onSurfaceVar)
-subLbl.Size = UDim2.new(1, -135, 0, 14)
-subLbl.Position = UDim2.fromOffset(46, 21)
-
-local function makeHeaderBtn(xOff, iconName, fb, bgCol, fgCol)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(28, 28)
-	b.Position = UDim2.new(1, xOff, 0, 4)
-	b.BackgroundColor3 = bgCol
-	b.Text = ""
-	b.AutoButtonColor = false
-	b.Parent = Header
-	makeCorner(b, 999)
-	local ic = makeIcon(b, iconName, 15, fgCol, fb)
-	ic.AnchorPoint = Vector2.new(0.5, 0.5)
-	ic.Position = UDim2.fromScale(0.5, 0.5)
-	return b
-end
-
-local MinBtn = makeHeaderBtn(-64, "remove", "-", M3.surfaceContainer, M3.onSurfaceVar)
-local CloseBtn = makeHeaderBtn(-28, "close", "X", M3.surfaceContainer, M3.danger)
-
-MiniPill = Instance.new("TextButton")
-MiniPill.Name = "MiniPill"
-MiniPill.AnchorPoint = Vector2.new(0.5, 0.5)
-MiniPill.Position = UDim2.fromOffset(110, 80)
-MiniPill.Size = UDim2.fromOffset(146, 34)
-MiniPill.BackgroundColor3 = M3.surface
-MiniPill.Text = ""
-MiniPill.AutoButtonColor = false
-MiniPill.Visible = false
-MiniPill.Parent = ScreenGui
-makeCorner(MiniPill, 999)
-local miniStroke = Instance.new("UIStroke")
-miniStroke.Color = M3.primary
-miniStroke.Thickness = 1
-miniStroke.Parent = MiniPill
-local miniIco = makeIcon(MiniPill, "bolt", 15, M3.primary, "F")
-miniIco.Position = UDim2.fromOffset(10, 7)
-local miniTxt = makeText(MiniPill, "Flick Suite", 12, FONT_BOLD, M3.onSurface)
-miniTxt.Size = UDim2.new(1, -38, 1, 0)
-miniTxt.Position = UDim2.fromOffset(32, 0)
-
-local function makeDraggable(handle, target)
-	local dragging, dragStart, startPos = false, nil, nil
-	track(handle.InputBegan:Connect(function(inp)
-		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			dragStart = inp.Position
-			startPos = target.Position
-		end
-	end))
-	track(UserInputService.InputChanged:Connect(function(inp)
-		if not dragging then return end
-		if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
-			local delta = inp.Position - dragStart
-			local cam = workspace.CurrentCamera
-			local vp = cam and cam.ViewportSize or Vector2.new(1920, 1080)
-			local absSize = target.AbsoluteSize
-			local baseX = startPos.X.Scale * vp.X + startPos.X.Offset + delta.X
-			local baseY = startPos.Y.Scale * vp.Y + startPos.Y.Offset + delta.Y
-			local halfW = absSize.X * target.AnchorPoint.X
-			local halfH = absSize.Y * target.AnchorPoint.Y
-			target.Position = UDim2.fromOffset(
-				math.clamp(baseX, halfW + 6, math.max(halfW + 6, vp.X - absSize.X + halfW - 6)),
-				math.clamp(baseY, halfH + 6, math.max(halfH + 6, vp.Y - absSize.Y + halfH - 6))
-			)
-		end
-	end))
-	track(UserInputService.InputEnded:Connect(function(inp)
-		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-			dragging = false
-		end
-	end))
-end
-makeDraggable(Header, Window)
-makeDraggable(MiniPill, MiniPill)
-
-local NavBar = Instance.new("Frame")
-NavBar.Size = UDim2.new(1, 0, 0, 36)
-NavBar.BackgroundColor3 = M3.surfaceLow
-NavBar.BorderSizePixel = 0
-NavBar.LayoutOrder = 2
-NavBar.Parent = Window
-makeCorner(NavBar, 999)
-makePad(NavBar, 4, 4, 4, 4)
-
-local navLay = Instance.new("UIListLayout")
-navLay.FillDirection = Enum.FillDirection.Horizontal
-navLay.SortOrder = Enum.SortOrder.LayoutOrder
-navLay.Padding = UDim.new(0, 4)
-navLay.Parent = NavBar
-
-local PageHost = Instance.new("Frame")
-PageHost.Size = UDim2.new(1, 0, 1, -124)
-PageHost.BackgroundTransparency = 1
-PageHost.ClipsDescendants = true
-PageHost.LayoutOrder = 3
-PageHost.Parent = Window
-
-local Snackbar = Instance.new("Frame")
-Snackbar.Size = UDim2.new(1, 0, 0, 28)
-Snackbar.BackgroundColor3 = M3.surfaceLow
-Snackbar.BorderSizePixel = 0
-Snackbar.LayoutOrder = 4
-Snackbar.Parent = Window
-makeCorner(Snackbar, 12)
-makePad(Snackbar, 10, 10, 0, 0)
-
-local snackLbl = makeText(Snackbar, "Ready · Config auto-saved", 11, FONT_SANS, M3.onSurfaceVar)
-snackLbl.Size = UDim2.new(1, -70, 1, 0)
-
-local ResetBtn = Instance.new("TextButton")
-ResetBtn.Size = UDim2.fromOffset(64, 20)
-ResetBtn.Position = UDim2.new(1, -64, 0.5, -10)
-ResetBtn.BackgroundColor3 = M3.primaryCont
-ResetBtn.Text = "Reset"
-ResetBtn.TextSize = 11
-ResetBtn.FontFace = FONT_BOLD
-ResetBtn.TextColor3 = M3.onPrimaryCont
-ResetBtn.AutoButtonColor = false
-ResetBtn.Parent = Snackbar
-makeCorner(ResetBtn, 999)
+Hub = PotassiumUI.new({
+	Title = "Flick Suite",
+	Subtitle = "Aim & Visuals",
+	Keybind = Enum.KeyCode.Unknown,
+	PanicKey = Enum.KeyCode.Unknown,
+	ConfigFolder = "FlickSuite",
+})
+Hub.Keybind = nil
+Hub.PanicKey = nil
+Hub:SetStatus("Ready · Config auto-saved")
 
 local function setStatus(msg)
-	snackLbl.Text = msg
+	Hub:SetStatus(msg)
 end
 
--- Tabs & Control Builders
-local pages, navBtns = {}, {}
-
-local function selectTab(tabKey)
-	for k, page in pairs(pages) do
-		page.Visible = (k == tabKey)
-	end
-	for k, info in pairs(navBtns) do
-		local on = (k == tabKey)
-		tween(info.btn, { BackgroundColor3 = on and M3.secCont or M3.surfaceLow }, 0.16)
-		tween(info.lbl, { TextColor3 = on and M3.onSecCont or M3.onSurfaceVar }, 0.16)
-		tween(info.ico, { TextColor3 = on and M3.onSecCont or M3.onSurfaceVar }, 0.16)
-	end
-end
-
-local function createTabPage(key, label, iconName, order)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1 / 3, -3, 1, 0)
-	btn.BackgroundColor3 = M3.surfaceLow
-	btn.Text = ""
-	btn.AutoButtonColor = false
-	btn.LayoutOrder = order
-	btn.Parent = NavBar
-	makeCorner(btn, 999)
-
-	local inner = Instance.new("Frame")
-	inner.Size = UDim2.fromScale(1, 1)
-	inner.BackgroundTransparency = 1
-	inner.Parent = btn
-	local il = Instance.new("UIListLayout")
-	il.FillDirection = Enum.FillDirection.Horizontal
-	il.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	il.VerticalAlignment = Enum.VerticalAlignment.Center
-	il.Padding = UDim.new(0, 5)
-	il.Parent = inner
-
-	local ico = makeIcon(inner, iconName, 14, M3.onSurfaceVar)
-	local lbl = makeText(inner, label, 12, FONT_BOLD, M3.onSurfaceVar)
-	lbl.Size = UDim2.fromOffset(0, 16)
-	lbl.AutomaticSize = Enum.AutomaticSize.X
-
-	navBtns[key] = { btn = btn, lbl = lbl, ico = ico }
-
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Size = UDim2.fromScale(1, 1)
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 3
-	scroll.ScrollBarImageColor3 = M3.outline
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.fromOffset(0, 0)
-	scroll.Visible = false
-	scroll.Parent = PageHost
-
-	local lay = Instance.new("UIListLayout")
-	lay.SortOrder = Enum.SortOrder.LayoutOrder
-	lay.Padding = UDim.new(0, 8)
-	lay.Parent = scroll
-	makePad(scroll, 2, 6, 2, 4)
-
-	pages[key] = scroll
-	track(btn.Activated:Connect(function()
-		selectTab(key)
-	end))
-	return scroll
-end
-
-local function addSwitch(parent, titleTxt, subTxt, cfgKey, order, onChanged)
-	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 52)
-	card.BackgroundColor3 = M3.surfaceContainer
-	card.BorderSizePixel = 0
-	card.LayoutOrder = order
-	card.Parent = parent
-	makeCorner(card, 16)
-	makePad(card, 12, 12, 8, 8)
-
-	local tLbl = makeText(card, titleTxt, 13, FONT_BOLD, M3.onSurface)
-	tLbl.Size = UDim2.new(1, -64, 0, 18)
-
-	local sLbl = makeText(card, subTxt, 11, FONT_SANS, M3.onSurfaceVar)
-	sLbl.Size = UDim2.new(1, -64, 0, 14)
-	sLbl.Position = UDim2.fromOffset(0, 20)
-
-	local swTrack = Instance.new("TextButton")
-	swTrack.Size = UDim2.fromOffset(48, 28)
-	swTrack.Position = UDim2.new(1, -48, 0.5, -14)
-	swTrack.Text = ""
-	swTrack.AutoButtonColor = false
-	swTrack.Parent = card
-	makeCorner(swTrack, 999)
-
-	local swStroke = Instance.new("UIStroke")
-	swStroke.Thickness = 1.5
-	swStroke.Parent = swTrack
-
-	local thumb = Instance.new("Frame")
-	thumb.AnchorPoint = Vector2.new(0.5, 0.5)
-	thumb.BorderSizePixel = 0
-	thumb.Parent = swTrack
-	makeCorner(thumb, 999)
-
-	local checkIco = makeIcon(thumb, "check", 13, M3.primaryCont, "v")
-	checkIco.AnchorPoint = Vector2.new(0.5, 0.5)
-	checkIco.Position = UDim2.fromScale(0.5, 0.5)
-
-	local function refresh(instant)
-		local on = cfg[cfgKey] == true
-		local dur = instant and 0 or 0.16
-		tween(swTrack, { BackgroundColor3 = on and M3.primary or M3.surfaceHigh }, dur)
-		tween(swStroke, { Color = on and M3.primary or M3.outline }, dur)
-		tween(thumb, {
-			Size = on and UDim2.fromOffset(20, 20) or UDim2.fromOffset(14, 14),
-			Position = on and UDim2.new(1, -14, 0.5, 0) or UDim2.new(0, 14, 0.5, 0),
-			BackgroundColor3 = on and M3.onPrimary or M3.outline,
-		}, dur)
-		checkIco.Visible = on
-	end
-
-	refresh(true)
+local function rememberControl(control, cfgKey)
 	table.insert(uiRefreshers, function()
-		refresh(true)
-		if onChanged then onChanged(cfg[cfgKey]) end
+		(control.SetExact or control.Set)(cfg[cfgKey])
 	end)
+	return control
+end
 
-	track(swTrack.Activated:Connect(function()
-		cfg[cfgKey] = not cfg[cfgKey]
-		refresh(false)
+local function changeSetting(cfgKey, value, onChanged)
+	if refreshingUI then
+		value = cfg[cfgKey]
+	else
+		cfg[cfgKey] = value
 		saveCfg()
-		if onChanged then onChanged(cfg[cfgKey]) end
-	end))
-end
-
-local function addSlider(parent, titleTxt, cfgKey, minVal, maxVal, stepVal, suffix, order, onChanged)
-	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 58)
-	card.BackgroundColor3 = M3.surfaceContainer
-	card.BorderSizePixel = 0
-	card.LayoutOrder = order
-	card.Parent = parent
-	makeCorner(card, 16)
-	makePad(card, 12, 12, 8, 8)
-
-	local tLbl = makeText(card, titleTxt, 13, FONT_BOLD, M3.onSurface)
-	tLbl.Size = UDim2.new(1, -74, 0, 18)
-
-	local pill = Instance.new("Frame")
-	pill.Size = UDim2.fromOffset(62, 20)
-	pill.Position = UDim2.new(1, -62, 0, -1)
-	pill.BackgroundColor3 = M3.primaryCont
-	pill.BorderSizePixel = 0
-	pill.Parent = card
-	makeCorner(pill, 999)
-
-	local valLbl = makeText(pill, "", 11, FONT_MONO, M3.onPrimaryCont, Enum.TextXAlignment.Center)
-	valLbl.Size = UDim2.fromScale(1, 1)
-
-	local barTrack = Instance.new("Frame")
-	barTrack.Size = UDim2.new(1, 0, 0, 10)
-	barTrack.Position = UDim2.new(0, 0, 1, -12)
-	barTrack.BackgroundColor3 = M3.surfaceHigh
-	barTrack.BorderSizePixel = 0
-	barTrack.Parent = card
-	makeCorner(barTrack, 999)
-
-	local fillBar = Instance.new("Frame")
-	fillBar.Size = UDim2.fromScale(0.5, 1)
-	fillBar.BackgroundColor3 = M3.primary
-	fillBar.BorderSizePixel = 0
-	fillBar.Parent = barTrack
-	makeCorner(fillBar, 999)
-
-	local thumbBar = Instance.new("Frame")
-	thumbBar.AnchorPoint = Vector2.new(0.5, 0.5)
-	thumbBar.Size = UDim2.fromOffset(4, 22)
-	thumbBar.Position = UDim2.fromScale(0.5, 0.5)
-	thumbBar.BackgroundColor3 = M3.primary
-	thumbBar.BorderSizePixel = 0
-	thumbBar.Parent = barTrack
-	makeCorner(thumbBar, 999)
-	local cut = Instance.new("UIStroke")
-	cut.Color = M3.surfaceContainer
-	cut.Thickness = 2.5
-	cut.Parent = thumbBar
-
-	local hitBtn = Instance.new("TextButton")
-	hitBtn.Size = UDim2.new(1, 0, 0, 26)
-	hitBtn.Position = UDim2.new(0, 0, 1, -20)
-	hitBtn.BackgroundTransparency = 1
-	hitBtn.Text = ""
-	hitBtn.Parent = card
-
-	local function fmtVal(v)
-		if stepVal >= 1 then
-			return string.format("%d%s", math.round(v), suffix)
-		elseif stepVal >= 0.1 then
-			return string.format("%.1f%s", v, suffix)
-		end
-		return string.format("%.2f%s", v, suffix)
 	end
+	if onChanged then onChanged(value) end
+end
 
-	local function refresh()
-		local v = math.clamp(tonumber(cfg[cfgKey]) or minVal, minVal, maxVal)
-		local alpha = (v - minVal) / math.max(maxVal - minVal, 1e-6)
-		fillBar.Size = UDim2.fromScale(alpha, 1)
-		thumbBar.Position = UDim2.fromScale(alpha, 0.5)
-		valLbl.Text = fmtVal(v)
+local function addSwitch(tab, title, description, cfgKey, onChanged, favorite)
+	return rememberControl(tab:AddToggle(title, cfg[cfgKey], function(value)
+		changeSetting(cfgKey, value, onChanged)
+	end, cfgKey, { Description = description, Favorite = favorite == true }), cfgKey)
+end
+
+local function addSlider(tab, title, cfgKey, min, max, step, suffix)
+	return rememberControl(tab:AddSlider(title, min, max, cfg[cfgKey], function(value)
+		changeSetting(cfgKey, value)
+	end, cfgKey, { Step = step, Suffix = suffix }), cfgKey)
+end
+
+local function addKeybind(tab, title, cfgKey)
+	local control = rememberControl(tab:AddKeybind(title, cfg[cfgKey], function(key)
+		local name = typeof(key) == "EnumItem" and key.Name or tostring(key)
+		if name == "Unknown" or name == "Escape" then name = "None" end
+		changeSetting(cfgKey, name)
+		if not refreshingUI then
+			bindingChangedAt = os.clock()
+			setStatus("Keybind updated: " .. name)
+		end
+	end, cfgKey), cfgKey)
+	local bindButton = control.Frame:FindFirstChildWhichIsA("GuiButton", true)
+	if bindButton then
+		track(bindButton.Activated:Connect(function() activeRebind = control end))
 	end
-
-	local function updateFromX(absX)
-		local pos = barTrack.AbsolutePosition.X
-		local wid = math.max(barTrack.AbsoluteSize.X, 1)
-		local alpha = math.clamp((absX - pos) / wid, 0, 1)
-		local raw = minVal + (maxVal - minVal) * alpha
-		local snapped = math.clamp(math.round(raw / stepVal) * stepVal, minVal, maxVal)
-		snapped = math.round(snapped * 1000) / 1000
-		if cfg[cfgKey] ~= snapped then
-			cfg[cfgKey] = snapped
-			refresh()
-			if onChanged then onChanged(snapped) end
-		end
-	end
-
-	local sliding = false
-	track(hitBtn.InputBegan:Connect(function(inp)
-		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-			sliding = true
-			updateFromX(inp.Position.X)
-		end
-	end))
-	track(UserInputService.InputChanged:Connect(function(inp)
-		if sliding and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-			updateFromX(inp.Position.X)
-		end
-	end))
-	track(UserInputService.InputEnded:Connect(function(inp)
-		if sliding and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
-			sliding = false
-			saveCfg()
-		end
-	end))
-
-	refresh()
-	table.insert(uiRefreshers, function()
-		refresh()
-		if onChanged then onChanged(cfg[cfgKey]) end
-	end)
+	return control
 end
 
-local function addKeybindRow(parent, titleTxt, cfgKey, order)
-	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 44)
-	card.BackgroundColor3 = M3.surfaceContainer
-	card.BorderSizePixel = 0
-	card.LayoutOrder = order
-	card.Parent = parent
-	makeCorner(card, 16)
-	makePad(card, 12, 12, 8, 8)
-
-	local tLbl = makeText(card, titleTxt, 13, FONT_BOLD, M3.onSurface)
-	tLbl.Size = UDim2.new(1, -110, 1, 0)
-
-	local bindBtn = Instance.new("TextButton")
-	bindBtn.Size = UDim2.fromOffset(96, 26)
-	bindBtn.Position = UDim2.new(1, -96, 0.5, -13)
-	bindBtn.BackgroundColor3 = M3.secCont
-	bindBtn.TextColor3 = M3.onSecCont
-	bindBtn.TextSize = 11
-	bindBtn.FontFace = FONT_MONO
-	bindBtn.AutoButtonColor = false
-	bindBtn.Text = cfg[cfgKey]
-	bindBtn.Parent = card
-	makeCorner(bindBtn, 999)
-
-	table.insert(uiRefreshers, function()
-		bindBtn.Text = cfg[cfgKey]
-	end)
-
-	track(bindBtn.Activated:Connect(function()
-		activeRebind = { key = cfgKey, btn = bindBtn }
-		bindBtn.Text = "Press key..."
-		bindBtn.BackgroundColor3 = M3.primaryCont
-	end))
-end
-
-local function addCycleRow(parent, titleTxt, cfgKey, options, order)
-	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 44)
-	card.BackgroundColor3 = M3.surfaceContainer
-	card.BorderSizePixel = 0
-	card.LayoutOrder = order
-	card.Parent = parent
-	makeCorner(card, 16)
-	makePad(card, 12, 12, 8, 8)
-
-	local tLbl = makeText(card, titleTxt, 13, FONT_BOLD, M3.onSurface)
-	tLbl.Size = UDim2.new(1, -110, 1, 0)
-
-	local cycBtn = Instance.new("TextButton")
-	cycBtn.Size = UDim2.fromOffset(96, 26)
-	cycBtn.Position = UDim2.new(1, -96, 0.5, -13)
-	cycBtn.BackgroundColor3 = M3.primaryCont
-	cycBtn.TextColor3 = M3.onPrimaryCont
-	cycBtn.TextSize = 11
-	cycBtn.FontFace = FONT_BOLD
-	cycBtn.AutoButtonColor = false
-	cycBtn.Text = tostring(cfg[cfgKey])
-	cycBtn.Parent = card
-	makeCorner(cycBtn, 999)
-
-	table.insert(uiRefreshers, function()
-		cycBtn.Text = tostring(cfg[cfgKey])
-	end)
-
-	track(cycBtn.Activated:Connect(function()
-		local idx = table.find(options, cfg[cfgKey]) or 1
-		local nextIdx = (idx % #options) + 1
-		cfg[cfgKey] = options[nextIdx]
-		cycBtn.Text = cfg[cfgKey]
-		saveCfg()
-	end))
-end
-
--- Tab Builders
-local function buildCombatTab(tabPage)
-	addSwitch(tabPage, "Aim Assist (Camera)", "Smooth camera tracking in FOV", "aimEnabled", 1, function(on)
+local function buildCombatTab(tab)
+	tab:AddSection("Aim Assist")
+	addSwitch(tab, "Aim Assist (Camera)", "Smooth camera tracking in FOV", "aimEnabled", function(on)
 		setStatus(on and "Aim Assist ON" or "Aim Assist OFF")
-	end)
-	addSwitch(tabPage, "Require Right-Click (ADS)", "Active only while holding RMB", "aimHoldRMB", 2)
-	addSwitch(tabPage, "Visibility Check", "Ignore targets behind map walls", "aimVisCheck", 3)
-	addSwitch(tabPage, "Include Bots", "Target workspace.Bots models too", "aimBots", 4)
-	addCycleRow(tabPage, "Target Zone", "aimBone", { "Upper", "Center" }, 5)
-	addSlider(tabPage, "Aim FOV", "aimFov", 40, 380, 10, "px", 6)
-	addSlider(tabPage, "Smoothness", "aimSmooth", 0.05, 1.0, 0.05, "", 7)
-	addSwitch(tabPage, "Show FOV Circle", "Non-blocking screen ring", "showFov", 8)
-	addSwitch(tabPage, "No Recoil", "Disables CameraHandler kick impulse", "noRecoil", 9, function(on)
+	end, true)
+	addSwitch(tab, "Require Right-Click (ADS)", "Active only while holding RMB", "aimHoldRMB")
+	addSwitch(tab, "Visibility Check", "Ignore targets behind map walls", "aimVisCheck")
+	addSwitch(tab, "Include Bots", "Target workspace.Bots models too", "aimBots")
+	rememberControl(tab:AddDropdown("Target Zone", { "Upper", "Center" }, cfg.aimBone, function(value)
+		changeSetting("aimBone", value)
+	end, "aimBone"), "aimBone")
+	addSlider(tab, "Aim FOV", "aimFov", 40, 380, 10, "px")
+	addSlider(tab, "Smoothness", "aimSmooth", 0.05, 1.0, 0.05, "")
+	addSwitch(tab, "Show FOV Circle", "Non-blocking screen ring", "showFov")
+	tab:AddSection("Weapon")
+	addSwitch(tab, "No Recoil", "Disables CameraHandler kick impulse", "noRecoil", function(on)
 		setStatus(on and "No Recoil ON" or "No Recoil OFF")
 	end)
 end
 
-local function buildVisualsTab(tabPage)
-	addSwitch(tabPage, "Chams (Highlight)", "Through-wall silhouette on fighters", "espChams", 1, updateOverlays)
-	addSwitch(tabPage, "Show Names", "Display name above target", "espNames", 2, updateOverlays)
-	addSwitch(tabPage, "Show Health", "Current HP / MaxHP", "espHealth", 3, updateOverlays)
-	addSwitch(tabPage, "Show Weapon", "Displays equipped gun or melee", "espWeapon", 4, updateOverlays)
-	addSwitch(tabPage, "Show Distance", "Distance in meters", "espDist", 5, updateOverlays)
-	addSwitch(tabPage, "Include Bots", "Highlight workspace.Bots too", "espBots", 6, updateOverlays)
-	addSwitch(tabPage, "Fullbright", "Removes darkness & fog (restores on off)", "fullbright", 7, applyFullbright)
+local function buildVisualsTab(tab)
+	tab:AddSection("Player & Bot Overlays")
+	addSwitch(tab, "Chams (Highlight)", "Through-wall silhouette on fighters", "espChams", updateOverlays, true)
+	addSwitch(tab, "Show Names", "Display name above target", "espNames", updateOverlays)
+	addSwitch(tab, "Show Health", "Current HP / MaxHP", "espHealth", updateOverlays)
+	addSwitch(tab, "Show Weapon", "Displays equipped gun or melee", "espWeapon", updateOverlays)
+	addSwitch(tab, "Show Distance", "Distance in meters", "espDist", updateOverlays)
+	addSwitch(tab, "Include Bots", "Highlight workspace.Bots too", "espBots", updateOverlays)
+	tab:AddSection("Environment")
+	addSwitch(tab, "Fullbright", "Removes darkness & fog (restores on off)", "fullbright", applyFullbright)
 end
 
-local function buildMiscTab(tabPage, doCleanup)
-	addSwitch(tabPage, "Anti-AFK", "Prevents idle kick via VirtualUser", "antiAfk", 1)
-	addKeybindRow(tabPage, "Menu Toggle Key", "menuKey", 2)
-	addKeybindRow(tabPage, "Panic Hide Key", "panicKey", 3)
-
-	local unloadCard = Instance.new("Frame")
-	unloadCard.Size = UDim2.new(1, 0, 0, 44)
-	unloadCard.BackgroundColor3 = M3.surfaceContainer
-	unloadCard.BorderSizePixel = 0
-	unloadCard.LayoutOrder = 4
-	unloadCard.Parent = tabPage
-	makeCorner(unloadCard, 16)
-	makePad(unloadCard, 12, 12, 8, 8)
-	local uLbl = makeText(unloadCard, "Unload Script & Restore All", 13, FONT_BOLD, M3.danger)
-	uLbl.Size = UDim2.new(1, -100, 1, 0)
-	local uBtn = Instance.new("TextButton")
-	uBtn.Size = UDim2.fromOffset(88, 26)
-	uBtn.Position = UDim2.new(1, -88, 0.5, -13)
-	uBtn.BackgroundColor3 = M3.primaryCont
-	uBtn.TextColor3 = M3.danger
-	uBtn.Text = "Unload"
-	uBtn.TextSize = 11
-	uBtn.FontFace = FONT_BOLD
-	uBtn.AutoButtonColor = false
-	uBtn.Parent = unloadCard
-	makeCorner(uBtn, 999)
-	track(uBtn.Activated:Connect(doCleanup))
+local function buildMiscTab(tab, doCleanup)
+	tab:AddSection("Session")
+	addSwitch(tab, "Anti-AFK", "Prevents idle kick via VirtualUser", "antiAfk")
+	tab:AddSection("Hotkeys")
+	addKeybind(tab, "Menu Toggle Key", "menuKey")
+	addKeybind(tab, "Panic Hide Key", "panicKey")
+	tab:AddLabel("Press Escape while rebinding to clear a key.")
+	tab:AddSection("Configuration & Cleanup")
+	tab:AddLabel("Ready · Config auto-saved")
+	tab:AddButton("Reset", function()
+		for key, value in pairs(defaultCfg()) do cfg[key] = value end
+		refreshingUI = true
+		for _, refresh in ipairs(uiRefreshers) do pcall(refresh) end
+		refreshingUI = false
+		saveCfg()
+		applyFullbright(cfg.fullbright)
+		updateOverlays()
+		setStatus("Defaults restored")
+	end)
+	tab:AddButton("Unload Script & Restore All", doCleanup)
 end
 
 -- Cleanup
-local function cleanup()
+local cleanedUp = false
+local function cleanupSuite()
+	if cleanedUp then return end
+	cleanedUp = true
 	applyFullbright(false)
 	clearAllOverlays()
 
@@ -1094,81 +565,56 @@ local function cleanup()
 	end
 	env._FlickSakuraCleanup = nil
 end
+Hub:OnUnload(cleanupSuite)
+
+local function cleanup()
+	Hub:Unload()
+end
 env._FlickSakuraCleanup = cleanup
 
 -- Instantiate Tabs
-local combatPage = createTabPage("combat", "Combat", "gps_fixed", 1)
-local visualsPage = createTabPage("visuals", "Visuals", "visibility", 2)
-local miscPage = createTabPage("misc", "Settings", "tune", 3)
+local combatPage = Hub:CreateTab("Combat", "combat")
+local visualsPage = Hub:CreateTab("Visuals", "visuals")
+local miscPage = Hub:CreateTab("Settings", "settings")
 
 buildCombatTab(combatPage)
 buildVisualsTab(visualsPage)
 buildMiscTab(miscPage, cleanup)
-selectTab("combat")
+combatPage:Select()
 
 if cfg.fullbright then applyFullbright(true) end
 updateOverlays()
 
 -- Controls
-track(CloseBtn.Activated:Connect(cleanup))
-track(MinBtn.Activated:Connect(function()
-	minimized = true
-	Window.Visible = false
-	MiniPill.Visible = not panicHidden
-end))
-track(MiniPill.Activated:Connect(function()
-	minimized = false
-	MiniPill.Visible = false
-	Window.Visible = not panicHidden
-end))
-track(ResetBtn.Activated:Connect(function()
-	local defs = defaultCfg()
-	for k, v in pairs(defs) do cfg[k] = v end
-	saveCfg()
-	for _, fn in ipairs(uiRefreshers) do pcall(fn) end
-	applyFullbright(cfg.fullbright)
-	updateOverlays()
-	setStatus("Defaults restored")
-end))
-
 track(UserInputService.InputBegan:Connect(function(inp, gpe)
 	if activeRebind then
 		if inp.UserInputType == Enum.UserInputType.Keyboard then
-			local kName = inp.KeyCode == Enum.KeyCode.Escape and "None" or inp.KeyCode.Name
-			cfg[activeRebind.key] = kName
-			activeRebind.btn.Text = kName
-			activeRebind.btn.BackgroundColor3 = M3.secCont
+			local control = activeRebind
 			activeRebind = nil
-			saveCfg()
-			setStatus("Keybind updated: " .. kName)
+			local key = inp.KeyCode == Enum.KeyCode.Escape and Enum.KeyCode.Unknown or inp.KeyCode
+			if control.Get() ~= key then control.Set(key) end
 		end
 		return
 	end
-
 	if gpe or UserInputService:GetFocusedTextBox() then return end
+	if os.clock() - bindingChangedAt < 0.1 then return end
 	if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
 	local name = inp.KeyCode.Name
 
 	if name == cfg.panicKey and cfg.panicKey ~= "None" then
 		panicHidden = not panicHidden
+		Hub.ScreenGui.Enabled = not panicHidden
 		if panicHidden then
-			Window.Visible = false
-			MiniPill.Visible = false
+			panicMinimized = Hub.MiniPill.Visible
 			FovCircle.Visible = false
 			clearAllOverlays()
 		else
-			Window.Visible = not minimized
-			MiniPill.Visible = minimized
+			if not panicMinimized then Hub:SetVisible(true) end
 			updateOverlays()
 		end
 	elseif name == cfg.menuKey and cfg.menuKey ~= "None" and not panicHidden then
-		if minimized then
-			minimized = false
-			MiniPill.Visible = false
-			Window.Visible = true
-		else
-			Window.Visible = not Window.Visible
-		end
+		Hub:Toggle()
+		if not Hub.Visible then Hub.MiniPill.Visible = false end
 	end
 end))
 
@@ -1210,10 +656,6 @@ track(RunService.RenderStepped:Connect(function(dt)
 		updateOverlays()
 	end
 end))
-
-if workspace.CurrentCamera then
-	track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateAdaptiveScale))
-end
 
 print(string.format("[FlickSuite] Ready | gui=%s | recoilHook=%s",
 	ScreenGui:GetFullName(), tostring(type(CameraHandlerMod) == "table")))

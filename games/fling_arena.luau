@@ -4,7 +4,7 @@
     ═══════════════════════════════════════════════════════════════════════════════
     Game        : Fling Arena 💥 (Place ID: 117273975798730 / Universe: 10772462583)
     Platform    : Potassium Executor / RPC Suite
-    Design      : Liquid Glass × Material Design 3 (MD3) + High-Res Lucide Icons
+    Design      : Potassium shared floating interface
     
     Features:
       • Combat: Fling Aura / Yeet Aura ([V]), Auto-Aim Silent Throw ([T]), Auto Grab Nearest Prop ([G]), Physics Touch Shockwave
@@ -24,6 +24,13 @@ if getgenv and getgenv()._FlingArenaInstance then
         getgenv()._FlingArenaInstance:Unload()
     end)
     getgenv()._FlingArenaInstance = nil
+end
+
+local LiquidGlass = getgenv and getgenv().PotassiumUI
+if not LiquidGlass then
+    local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+    url = url .. "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+    LiquidGlass = loadstring(game:HttpGet(url))()
 end
 
 local Players = game:GetService("Players")
@@ -78,19 +85,8 @@ local function GetCharacterRoot(char)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- LUCIDE VECTOR ICONS & THEME TOKENS
+-- OVERLAY & WORLD VISUAL COLORS
 -- ─────────────────────────────────────────────────────────────────────────────
-local Icons = {
-    Movement  = "rbxassetid://10723407389",
-    Combat    = "rbxassetid://10709791437",
-    Defense   = "rbxassetid://10734950309",
-    Visuals   = "rbxassetid://10723415760",
-    Rewards   = "rbxassetid://10723396107",
-    Settings  = "rbxassetid://10734975486",
-    Zap       = "rbxassetid://10709775267",
-    Close     = "rbxassetid://10747384394",
-}
-
 local Theme = {
     Surface = Color3.fromRGB(36, 25, 31),
     SurfaceTrans = 0.02,
@@ -248,8 +244,8 @@ end
 
 function FlingArena:SetFlingAura(enabled)
     self.Config.FlingAura = enabled
-    if self.FlingAuraToggleRef then
-        self.FlingAuraToggleRef.Set(enabled, true)
+    if self.FlingAuraToggleRef and self.FlingAuraToggleRef.Get() ~= enabled then
+        self.FlingAuraToggleRef.Set(enabled)
     end
     self:UpdateAuraVisual()
 end
@@ -443,8 +439,8 @@ end
 function FlingArena:SetFly(enabled)
     if self.Config.Fly == enabled then return end
     self.Config.Fly = enabled
-    if self.FlyToggleRef then
-        self.FlyToggleRef.Set(enabled, true)
+    if self.FlyToggleRef and self.FlyToggleRef.Get() ~= enabled then
+        self.FlyToggleRef.Set(enabled)
     end
     local char = LocalPlayer.Character
     local root = GetCharacterRoot(char)
@@ -701,514 +697,115 @@ function FlingArena:ClaimAllRewards()
 end
 
 function FlingArena:SetMenuVisible(visible)
-    if not self.MainFrame then return end
-    self.MainFrame.Visible = visible
+    if not self.UI then return end
+    self.UI:SetVisible(visible)
     if visible then
         UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         UserInputService.MouseIconEnabled = true
     end
 end
 
-function FlingArena:BuildStandaloneUI()
-    local sg = Instance.new("ScreenGui")
-    sg.Name = "FA_StandaloneSuite"
-    sg.ResetOnSpawn = false
-    sg.DisplayOrder = 2147483647
-    sg.IgnoreGuiInset = true
-    sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    SafeParent(sg, true)
-    local main = Instance.new("Frame")
-    main.Name = "MainFrame"
-    main.AnchorPoint = Vector2.new(0.5, 0.5)
-    main.Position = UDim2.new(0.5, 0, 0.5, 0)
-    main.Size = UDim2.new(0, 580, 0, 410)
-    main.BackgroundColor3 = Theme.Surface
-    main.BackgroundTransparency = Theme.SurfaceTrans
-    main.BorderSizePixel = 0
-    main.ClipsDescendants = true
-    main.Parent = sg
-    local cursorModal = Instance.new("TextButton")
-    cursorModal.Name = "CursorModalRelease"
-    cursorModal.Size = UDim2.new(0, 0, 0, 0)
-    cursorModal.BackgroundTransparency = 1
-    cursorModal.Text = ""
-    cursorModal.Modal = true
-    cursorModal.Parent = main
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 14)
-    corner.Parent = main
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Theme.BorderSubtle
-    stroke.Transparency = Theme.BorderSubtleTrans
-    stroke.Thickness = 1.2
-    stroke.Parent = main
-    local titleBar = Instance.new("Frame")
-    titleBar.Name = "TitleBar"
-    titleBar.Size = UDim2.new(1, 0, 0, 48)
-    titleBar.BackgroundColor3 = Theme.SurfaceContainer
-    titleBar.BackgroundTransparency = Theme.SurfaceContainerTrans
-    titleBar.BorderSizePixel = 0
-    titleBar.Parent = main
-    local titleCorner = Instance.new("UICorner")
-    titleCorner.CornerRadius = UDim.new(0, 14)
-    titleCorner.Parent = titleBar
-    local titleFix = Instance.new("Frame")
-    titleFix.Position = UDim2.new(0, 0, 0.6, 0)
-    titleFix.Size = UDim2.new(1, 0, 0.4, 0)
-    titleFix.BackgroundColor3 = Theme.SurfaceContainer
-    titleFix.BackgroundTransparency = Theme.SurfaceContainerTrans
-    titleFix.BorderSizePixel = 0
-    titleFix.Parent = titleBar
-    local titleLabel = Instance.new("TextLabel")
-    titleLabel.Position = UDim2.new(0, 18, 0, 0)
-    titleLabel.Size = UDim2.new(0, 360, 1, 0)
-    titleLabel.BackgroundTransparency = 1
-    titleLabel.Font = Enum.Font.GothamBold
-    titleLabel.TextSize = 15
-    titleLabel.TextColor3 = Theme.OnSurface
-    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-    titleLabel.Text = "FLING ARENA 💥  //  COMBAT & UTILITY"
-    titleLabel.Parent = titleBar
-    local badge = Instance.new("TextLabel")
-    badge.Position = UDim2.new(0, 375, 0.5, -9)
-    badge.Size = UDim2.new(0, 50, 0, 18)
-    badge.BackgroundColor3 = Theme.PrimaryContainer
-    badge.BackgroundTransparency = 0.2
-    badge.Font = Enum.Font.GothamBold
-    badge.TextSize = 10
-    badge.TextColor3 = Theme.Primary
-    badge.Text = "v" .. self.Version
-    badge.Parent = titleBar
-    local badgeCorner = Instance.new("UICorner")
-    badgeCorner.CornerRadius = UDim.new(0, 5)
-    badgeCorner.Parent = badge
-    local closeBtn = Instance.new("TextButton")
-    closeBtn.Position = UDim2.new(1, -38, 0.5, -14)
-    closeBtn.Size = UDim2.new(0, 28, 0, 28)
-    closeBtn.BackgroundColor3 = Theme.SurfaceHigh
-    closeBtn.BackgroundTransparency = 0.5
-    closeBtn.Font = Enum.Font.GothamBold
-    closeBtn.TextSize = 14
-    closeBtn.TextColor3 = Theme.OnSurfaceVariant
-    closeBtn.Text = "✕"
-    closeBtn.Parent = titleBar
-    local closeCorner = Instance.new("UICorner")
-    closeCorner.CornerRadius = UDim.new(0, 6)
-    closeCorner.Parent = closeBtn
-    closeBtn.MouseButton1Click:Connect(function()
-        self:SetMenuVisible(false)
-    end)
-    local dragging, dragStart, startPos
-    titleBar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = main.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
-            end)
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local delta = input.Position - dragStart
-            main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        end
-    end)
-    local tabBar = Instance.new("Frame")
-    tabBar.Position = UDim2.new(0, 0, 0, 48)
-    tabBar.Size = UDim2.new(0, 145, 1, -48)
-    tabBar.BackgroundColor3 = Theme.SurfaceContainer
-    tabBar.BackgroundTransparency = 0.55
-    tabBar.BorderSizePixel = 0
-    tabBar.Parent = main
-    local tabLayout = Instance.new("UIListLayout")
-    tabLayout.Padding = UDim.new(0, 6)
-    tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-    tabLayout.Parent = tabBar
-    local tabPadding = Instance.new("UIPadding")
-    tabPadding.PaddingTop = UDim.new(0, 10)
-    tabPadding.Parent = tabBar
-    local contentPane = Instance.new("Frame")
-    contentPane.Position = UDim2.new(0, 145, 0, 48)
-    contentPane.Size = UDim2.new(1, -145, 1, -48)
-    contentPane.BackgroundTransparency = 1
-    contentPane.Parent = main
-    local tabs = {}
-    local tabBtns = {}
-    local tabDefs = {
-        { name = "Movement", icon = Icons.Movement },
-        { name = "Combat",   icon = Icons.Combat },
-        { name = "Visuals",  icon = Icons.Visuals },
-        { name = "Rewards",  icon = Icons.Rewards },
-        { name = "Bridge",   icon = Icons.Settings }
-    }
-    local function selectTab(name)
-        for tName, page in pairs(tabs) do
-            page.Visible = (tName == name)
-        end
-        for tName, item in pairs(tabBtns) do
-            local isSel = (tName == name)
-            item.btn.BackgroundColor3 = isSel and Theme.PrimaryContainer or Theme.SurfaceHigh
-            item.btn.BackgroundTransparency = isSel and 0.25 or 0.75
-            item.label.TextColor3 = isSel and Theme.Primary or Theme.OnSurfaceVariant
-            item.icon.ImageColor3 = isSel and Theme.Primary or Theme.OnSurfaceVariant
-        end
-    end
-    for _, def in ipairs(tabDefs) do
-        local name = def.name
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(0, 128, 0, 36)
-        btn.BackgroundColor3 = Theme.SurfaceHigh
-        btn.BackgroundTransparency = 0.75
-        btn.BorderSizePixel = 0
-        btn.Text = ""
-        btn.Parent = tabBar
-        local btnCorner = Instance.new("UICorner")
-        btnCorner.CornerRadius = UDim.new(0, 8)
-        btnCorner.Parent = btn
-        local icon = Instance.new("ImageLabel")
-        icon.Size = UDim2.new(0, 18, 0, 18)
-        icon.Position = UDim2.new(0, 10, 0.5, -9)
-        icon.BackgroundTransparency = 1
-        icon.Image = def.icon
-        icon.ImageColor3 = Theme.OnSurfaceVariant
-        icon.Parent = btn
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, 36, 0, 0)
-        label.Size = UDim2.new(1, -40, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 12
-        label.TextColor3 = Theme.OnSurfaceVariant
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = name
-        label.Parent = btn
-        btn.MouseButton1Click:Connect(function()
-            selectTab(name)
-        end)
-        tabBtns[name] = { btn = btn, label = label, icon = icon }
-        local page = Instance.new("ScrollingFrame")
-        page.Name = name .. "Page"
-        page.Size = UDim2.fromScale(1, 1)
-        page.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        page.BackgroundTransparency = 1
-        page.BorderSizePixel = 0
-        page.ScrollBarThickness = 3
-        page.ScrollBarImageColor3 = Theme.Primary
-        page.Visible = false
-        page.Parent = contentPane
-        local pLayout = Instance.new("UIListLayout")
-        pLayout.Padding = UDim.new(0, 8)
-        pLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        pLayout.Parent = page
-        local pPadding = Instance.new("UIPadding")
-        pPadding.PaddingTop = UDim.new(0, 12)
-        pPadding.PaddingLeft = UDim.new(0, 14)
-        pPadding.PaddingRight = UDim.new(0, 14)
-        pPadding.PaddingBottom = UDim.new(0, 12)
-        pPadding.Parent = page
-        tabs[name] = page
-    end
-    local function createToggle(parent, title, iconId, initialVal, callback)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, 0, 0, 38)
-        frame.BackgroundColor3 = Theme.SurfaceContainer
-        frame.BackgroundTransparency = 0.45
-        frame.BorderSizePixel = 0
-        frame.Parent = parent
-        local fCorner = Instance.new("UICorner")
-        fCorner.CornerRadius = UDim.new(0, 7)
-        fCorner.Parent = frame
-        if iconId then
-            local icon = Instance.new("ImageLabel")
-            icon.Size = UDim2.new(0, 16, 0, 16)
-            icon.Position = UDim2.new(0, 10, 0.5, -8)
-            icon.BackgroundTransparency = 1
-            icon.Image = iconId
-            icon.ImageColor3 = Theme.Primary
-            icon.Parent = frame
-        end
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, iconId and 34 or 12, 0, 0)
-        label.Size = UDim2.new(1, iconId and -90 or -70, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamSemibold
-        label.TextSize = 12
-        label.TextColor3 = Theme.OnSurface
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = title
-        label.Parent = frame
-        local tBtn = Instance.new("TextButton")
-        tBtn.Position = UDim2.new(1, -46, 0.5, -11)
-        tBtn.Size = UDim2.new(0, 36, 0, 22)
-        tBtn.BackgroundColor3 = initialVal and Theme.Primary or Theme.SurfaceHigh
-        tBtn.BorderSizePixel = 0
-        tBtn.Font = Enum.Font.GothamBold
-        tBtn.TextSize = 10
-        tBtn.TextColor3 = initialVal and Theme.OnPrimary or Theme.OnSurfaceVariant
-        tBtn.Text = initialVal and "ON" or "OFF"
-        tBtn.Parent = frame
-        local tCorner = Instance.new("UICorner")
-        tCorner.CornerRadius = UDim.new(0, 5)
-        tCorner.Parent = tBtn
-        local current = initialVal
-        local function setVal(v, silent)
-            current = v
-            tBtn.BackgroundColor3 = current and Theme.Primary or Theme.SurfaceHigh
-            tBtn.TextColor3 = current and Theme.OnPrimary or Theme.OnSurfaceVariant
-            tBtn.Text = current and "ON" or "OFF"
-            if not silent and callback then
-                callback(current)
-            end
-        end
-        tBtn.MouseButton1Click:Connect(function()
-            setVal(not current)
-        end)
-        return { Set = setVal }
-    end
-    local function createSlider(parent, title, minVal, maxVal, initialVal, callback)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, 0, 0, 48)
-        frame.BackgroundColor3 = Theme.SurfaceContainer
-        frame.BackgroundTransparency = 0.45
-        frame.BorderSizePixel = 0
-        frame.Parent = parent
-        local fCorner = Instance.new("UICorner")
-        fCorner.CornerRadius = UDim.new(0, 7)
-        fCorner.Parent = frame
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, 12, 0, 6)
-        label.Size = UDim2.new(1, -70, 0, 18)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamSemibold
-        label.TextSize = 12
-        label.TextColor3 = Theme.OnSurface
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = title
-        label.Parent = frame
-        local valLabel = Instance.new("TextLabel")
-        valLabel.Position = UDim2.new(1, -50, 0, 6)
-        valLabel.Size = UDim2.new(0, 40, 0, 18)
-        valLabel.BackgroundTransparency = 1
-        valLabel.Font = Enum.Font.GothamBold
-        valLabel.TextSize = 11
-        valLabel.TextColor3 = Theme.Primary
-        valLabel.Text = tostring(initialVal)
-        valLabel.Parent = frame
-        local bar = Instance.new("Frame")
-        bar.Position = UDim2.new(0, 12, 0, 30)
-        bar.Size = UDim2.new(1, -24, 0, 6)
-        bar.BackgroundColor3 = Theme.SurfaceHigh
-        bar.BorderSizePixel = 0
-        bar.Parent = frame
-        local bCorner = Instance.new("UICorner")
-        bCorner.CornerRadius = UDim.new(0, 3)
-        bCorner.Parent = bar
-        local fill = Instance.new("Frame")
-        local pct = math.clamp((initialVal - minVal) / (maxVal - minVal), 0, 1)
-        fill.Size = UDim2.new(pct, 0, 1, 0)
-        fill.BackgroundColor3 = Theme.Primary
-        fill.BorderSizePixel = 0
-        fill.Parent = bar
-        local fillCorner = Instance.new("UICorner")
-        fillCorner.CornerRadius = UDim.new(0, 3)
-        fillCorner.Parent = fill
-        local draggingSlider = false
-        local function update(input)
-            local posX = input.Position.X
-            local barAbsPos = bar.AbsolutePosition.X
-            local barAbsSize = bar.AbsoluteSize.X
-            local rawPct = math.clamp((posX - barAbsPos) / barAbsSize, 0, 1)
-            local val = math.floor(minVal + (maxVal - minVal) * rawPct)
-            fill.Size = UDim2.new(rawPct, 0, 1, 0)
-            valLabel.Text = tostring(val)
-            if callback then callback(val) end
-        end
-        bar.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                draggingSlider = true
-                update(input)
-            end
-        end)
-        UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                draggingSlider = false
-            end
-        end)
-        UserInputService.InputChanged:Connect(function(input)
-            if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                update(input)
-            end
-        end)
-    end
-    local function createButton(parent, text, iconId, color, callback)
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 38)
-        btn.BackgroundColor3 = color or Theme.PrimaryContainer
-        btn.BackgroundTransparency = 0.25
-        btn.BorderSizePixel = 0
-        btn.Text = ""
-        btn.Parent = parent
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 7)
-        corner.Parent = btn
-        if iconId then
-            local icon = Instance.new("ImageLabel")
-            icon.Size = UDim2.new(0, 18, 0, 18)
-            icon.Position = UDim2.new(0, 14, 0.5, -9)
-            icon.BackgroundTransparency = 1
-            icon.Image = iconId
-            icon.ImageColor3 = Theme.OnSurface
-            icon.Parent = btn
-        end
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, iconId and 40 or 12, 0, 0)
-        label.Size = UDim2.new(1, iconId and -45 or -24, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 12
-        label.TextColor3 = Theme.OnSurface
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = text
-        label.Parent = btn
-        btn.MouseButton1Click:Connect(function()
-            if callback then callback() end
-        end)
-    end
-    local function createSelector(parent, title, options, initialIdx, callback)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, 0, 0, 38)
-        frame.BackgroundColor3 = Theme.SurfaceContainer
-        frame.BackgroundTransparency = 0.45
-        frame.BorderSizePixel = 0
-        frame.Parent = parent
-        local fCorner = Instance.new("UICorner")
-        fCorner.CornerRadius = UDim.new(0, 7)
-        fCorner.Parent = frame
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, 12, 0, 0)
-        label.Size = UDim2.new(1, -150, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamSemibold
-        label.TextSize = 12
-        label.TextColor3 = Theme.OnSurface
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = title
-        label.Parent = frame
-        local idx = initialIdx or 1
-        local cycleBtn = Instance.new("TextButton")
-        cycleBtn.Position = UDim2.new(1, -135, 0.5, -12)
-        cycleBtn.Size = UDim2.new(0, 125, 0, 24)
-        cycleBtn.BackgroundColor3 = Theme.SurfaceHigh
-        cycleBtn.BorderSizePixel = 0
-        cycleBtn.Font = Enum.Font.GothamBold
-        cycleBtn.TextSize = 10
-        cycleBtn.TextColor3 = Theme.Primary
-        cycleBtn.Text = options[idx] or "Mode"
-        cycleBtn.Parent = frame
-        local bCorner = Instance.new("UICorner")
-        bCorner.CornerRadius = UDim.new(0, 5)
-        bCorner.Parent = cycleBtn
-        cycleBtn.MouseButton1Click:Connect(function()
-            idx = idx + 1
-            if idx > #options then idx = 1 end
-            cycleBtn.Text = options[idx]
-            if callback then callback(options[idx], idx) end
-        end)
-        return {
-            Set = function(newIdx)
-                idx = newIdx
-                cycleBtn.Text = options[idx]
-            end
-        }
-    end
-    self.FlyToggleRef = createToggle(tabs["Movement"], "3D Camera Flight ([F])", Icons.Movement, self.Config.Fly, function(v) self:SetFly(v) end)
-    createSlider(tabs["Movement"], "Flight Speed", 15, 160, self.Config.FlySpeed, function(v) self.Config.FlySpeed = v end)
-    self.NoclipToggleRef = createToggle(tabs["Movement"], "Noclip (Phase Walls) [N]", Icons.Zap, self.Config.Noclip, function(v) self.Config.Noclip = v end)
-    createToggle(tabs["Movement"], "Anti-Void Fall Saver", Icons.Defense, self.Config.AntiVoid, function(v) self.Config.AntiVoid = v end)
-    createToggle(tabs["Movement"], "Speed Multiplier Boost", Icons.Zap, self.Config.SpeedBoost, function(v) self.Config.SpeedBoost = v end)
-    createSlider(tabs["Movement"], "WalkSpeed Override", 16, 65, self.Config.WalkSpeed, function(v) self.Config.WalkSpeed = v end)
-    createToggle(tabs["Movement"], "High Jump Boost", Icons.Movement, self.Config.JumpPowerBoost, function(v) self.Config.JumpPowerBoost = v end)
-    createSlider(tabs["Movement"], "JumpPower Override", 50, 140, self.Config.JumpPower, function(v) self.Config.JumpPower = v end)
-    self.FlingAuraToggleRef = createToggle(tabs["Combat"], "Fling Aura / Yeet Aura ([V])", Icons.Zap, self.Config.FlingAura, function(v) self:SetFlingAura(v) end)
-    createSlider(tabs["Combat"], "Aura Radius (Studs)", 15, 70, self.Config.FlingAuraRadius, function(v) self.Config.FlingAuraRadius = v self:UpdateAuraVisual() end)
-    createSelector(tabs["Combat"], "Aura Trajectory", { "Scatter 360", "Sky Orbit", "Void Pit" }, 1, function(opt)
+function FlingArena:PopulateMovementTab(tab)
+    tab:AddSection("Movement & Flight")
+    self.FlyToggleRef = tab:AddToggle("3D Camera Flight ([F])", self.Config.Fly, function(v) self:SetFly(v) end, "Fly")
+    tab:AddSlider("Flight Speed", 15, 160, self.Config.FlySpeed, function(v) self.Config.FlySpeed = v end, "FlySpeed", { Step = 1 })
+    self.NoclipToggleRef = tab:AddToggle("Noclip (Phase Walls) [N]", self.Config.Noclip, function(v) self.Config.Noclip = v end, "Noclip")
+    tab:AddToggle("Anti-Void Fall Saver", self.Config.AntiVoid, function(v) self.Config.AntiVoid = v end, "AntiVoid")
+
+    tab:AddSection("Speed & Jump")
+    tab:AddToggle("Speed Multiplier Boost", self.Config.SpeedBoost, function(v) self.Config.SpeedBoost = v end, "SpeedBoost")
+    tab:AddSlider("WalkSpeed Override", 16, 65, self.Config.WalkSpeed, function(v) self.Config.WalkSpeed = v end, "WalkSpeed", { Step = 1 })
+    tab:AddToggle("High Jump Boost", self.Config.JumpPowerBoost, function(v) self.Config.JumpPowerBoost = v end, "JumpPowerBoost")
+    tab:AddSlider("JumpPower Override", 50, 140, self.Config.JumpPower, function(v) self.Config.JumpPower = v end, "JumpPower", { Step = 1 })
+end
+
+function FlingArena:PopulateCombatTab(tab)
+    tab:AddSection("Fling Aura")
+    self.FlingAuraToggleRef = tab:AddToggle("Fling Aura / Yeet Aura ([V])", self.Config.FlingAura, function(v) self:SetFlingAura(v) end, "FlingAura")
+    tab:AddSlider("Aura Radius (Studs)", 15, 70, self.Config.FlingAuraRadius, function(v) self.Config.FlingAuraRadius = v self:UpdateAuraVisual() end, "FlingAuraRadius", { Step = 1 })
+    local trajectory = self.Config.FlingAuraMode == "Sky" and "Sky Orbit" or (self.Config.FlingAuraMode == "Void" and "Void Pit" or "Scatter 360")
+    tab:AddDropdown("Aura Trajectory", { "Scatter 360", "Sky Orbit", "Void Pit" }, trajectory, function(opt)
         if opt:find("Sky") then self.Config.FlingAuraMode = "Sky"
         elseif opt:find("Void") then self.Config.FlingAuraMode = "Void"
         else self.Config.FlingAuraMode = "Scatter" end
-    end)
-    createToggle(tabs["Combat"], "Target Enemy Players", Icons.Combat, self.Config.FlingAuraPlayers, function(v) self.Config.FlingAuraPlayers = v end)
-    createToggle(tabs["Combat"], "Target Arena Bots", Icons.Combat, self.Config.FlingAuraBots, function(v) self.Config.FlingAuraBots = v end)
-    createToggle(tabs["Combat"], "Target Heavy Props", Icons.Zap, self.Config.FlingAuraProps, function(v) self.Config.FlingAuraProps = v end)
-    createToggle(tabs["Combat"], "Visual Aura Circle (Neon Ring)", Icons.Visuals, self.Config.FlingAuraVisual, function(v) self.Config.FlingAuraVisual = v self:UpdateAuraVisual() end)
-    createToggle(tabs["Combat"], "Physics Touch Shockwave", Icons.Zap, self.Config.PhysicsShockwave, function(v)
+    end, "FlingAuraMode")
+    tab:AddToggle("Target Enemy Players", self.Config.FlingAuraPlayers, function(v) self.Config.FlingAuraPlayers = v end, "FlingAuraPlayers")
+    tab:AddToggle("Target Arena Bots", self.Config.FlingAuraBots, function(v) self.Config.FlingAuraBots = v end, "FlingAuraBots")
+    tab:AddToggle("Target Heavy Props", self.Config.FlingAuraProps, function(v) self.Config.FlingAuraProps = v end, "FlingAuraProps")
+    tab:AddToggle("Visual Aura Circle (Neon Ring)", self.Config.FlingAuraVisual, function(v) self.Config.FlingAuraVisual = v self:UpdateAuraVisual() end, "FlingAuraVisual")
+
+    tab:AddSection("Shockwave & Defense")
+    tab:AddToggle("Physics Touch Shockwave", self.Config.PhysicsShockwave, function(v)
         self.Config.PhysicsShockwave = v
         if not v then
             local char = LocalPlayer.Character
             local root = GetCharacterRoot(char)
             if root then root.AssemblyAngularVelocity = Vector3.zero end
         end
+    end, "PhysicsShockwave")
+    tab:AddButton("Instant 360 Shockwave Pulse", function() self:PulseShockwaveOnce() end)
+    tab:AddToggle("Auto-Aim Silent Throw ([T])", self.Config.AutoAimThrow, function(v) self.Config.AutoAimThrow = v end, "AutoAimThrow")
+    tab:AddToggle("QTE God / 100% Break-Free", self.Config.AutoQTE, function(v) self.Config.AutoQTE = v end, "AutoQTE")
+    tab:AddToggle("Fast Recovery (Anti-Ragdoll)", self.Config.FastRecovery, function(v) self.Config.FastRecovery = v end, "FastRecovery")
+
+    tab:AddSection("Quick Actions")
+    tab:AddButton("Aim & Fling at Nearest Target ([T])", function() self:AutoThrow() end)
+    tab:AddButton("Quick-Grab Nearest Prop ([G])", function() self:GrabClosestProp() end)
+    tab:AddButton("Trigger Equipped Ability", function() Remotes.UseAbility:FireServer() end)
+end
+
+function FlingArena:PopulateVisualsTab(tab)
+    tab:AddSection("Arena ESP")
+    tab:AddToggle("Player ESP (Health & Box)", self.Config.PlayerESP, function(v) self.Config.PlayerESP = v if not v then self:ClearESP("Players") end end, "PlayerESP")
+    tab:AddToggle("Bot ESP (Cyan Highlights)", self.Config.BotESP, function(v) self.Config.BotESP = v if not v then self:ClearESP("Bots") end end, "BotESP")
+    tab:AddToggle("Grabbable Props ESP", self.Config.PropESP, function(v) self.Config.PropESP = v if not v then self:ClearESP("Props") end end, "PropESP")
+end
+
+function FlingArena:PopulateRewardsTab(tab)
+    tab:AddSection("Codes & Rewards")
+    tab:AddButton("Redeem All Codes (+13,000 Coins)", function() self:RedeemAllCodes() end)
+    tab:AddButton("Claim Daily & Group Rewards", function() self:ClaimAllRewards() end)
+    tab:AddToggle("Instant Auto-Respawn", self.Config.AutoRespawn, function(v) self.Config.AutoRespawn = v end, "AutoRespawn")
+end
+
+function FlingArena:PopulateBridgeTab(tab)
+    tab:AddSection("Hub Integration")
+    tab:AddParagraph("Fling Arena Hub Bridge", "Mount this suite with getgenv().FlingArena:Mount(tab).\nControls: [RightControl] menu, [F] Flight, [N] Noclip, [V] Fling Aura, [T] Aim-Throw, [G] Grab Prop.")
+    tab:AddButton("Unload & Clean All Modules", function() self:Unload() end)
+end
+
+function FlingArena:BuildStandaloneUI()
+    local ui = LiquidGlass.new({
+        Title = "FLING ARENA",
+        Subtitle = "Combat & Utility - v" .. self.Version,
+        Keybind = Enum.KeyCode.RightControl,
+        Size = UDim2.fromOffset(720, 490),
+    })
+    self.UI = ui
+    self.StandaloneScreenGui = ui.ScreenGui
+    self.StandaloneScreenGui.DisplayOrder = 2147483647
+    self.MainFrame = ui.Main
+    ui:OnUnload(function()
+        if self.UI == ui then self.UI = nil end
+        self:Unload()
     end)
-    createButton(tabs["Combat"], "Instant 360 Shockwave Pulse", Icons.Zap, Theme.AccentContainer, function() self:PulseShockwaveOnce() end)
-    createToggle(tabs["Combat"], "Auto-Aim Silent Throw ([T])", Icons.Combat, self.Config.AutoAimThrow, function(v) self.Config.AutoAimThrow = v end)
-    createToggle(tabs["Combat"], "QTE God / 100% Break-Free", Icons.Defense, self.Config.AutoQTE, function(v) self.Config.AutoQTE = v end)
-    createToggle(tabs["Combat"], "Fast Recovery (Anti-Ragdoll)", Icons.Defense, self.Config.FastRecovery, function(v) self.Config.FastRecovery = v end)
-    createButton(tabs["Combat"], "Aim & Fling at Nearest Target ([T])", Icons.Combat, Theme.PrimaryContainer, function() self:AutoThrow() end)
-    createButton(tabs["Combat"], "Quick-Grab Nearest Prop ([G])", Icons.Zap, Theme.PrimaryContainer, function() self:GrabClosestProp() end)
-    createButton(tabs["Combat"], "Trigger Equipped Ability", Icons.Zap, Theme.PrimaryContainer, function() Remotes.UseAbility:FireServer() end)
-    createToggle(tabs["Visuals"], "Player ESP (Health & Box)", Icons.Visuals, self.Config.PlayerESP, function(v) self.Config.PlayerESP = v if not v then self:ClearESP("Players") end end)
-    createToggle(tabs["Visuals"], "Bot ESP (Cyan Highlights)", Icons.Visuals, self.Config.BotESP, function(v) self.Config.BotESP = v if not v then self:ClearESP("Bots") end end)
-    createToggle(tabs["Visuals"], "Grabbable Props ESP", Icons.Visuals, self.Config.PropESP, function(v) self.Config.PropESP = v if not v then self:ClearESP("Props") end end)
-    createButton(tabs["Rewards"], "Redeem All Codes (+13,000 Coins)", Icons.Rewards, Theme.PrimaryContainer, function() self:RedeemAllCodes() end)
-    createButton(tabs["Rewards"], "Claim Daily & Group Rewards", Icons.Rewards, Theme.AccentContainer, function() self:ClaimAllRewards() end)
-    createToggle(tabs["Rewards"], "Instant Auto-Respawn", Icons.Zap, self.Config.AutoRespawn, function(v) self.Config.AutoRespawn = v end)
-    local bridgeNote = Instance.new("TextLabel")
-    bridgeNote.Size = UDim2.new(1, 0, 0, 95)
-    bridgeNote.BackgroundColor3 = Theme.SurfaceContainer
-    bridgeNote.BackgroundTransparency = 0.4
-    bridgeNote.Font = Enum.Font.Gotham
-    bridgeNote.TextSize = 11
-    bridgeNote.TextColor3 = Theme.OnSurfaceVariant
-    bridgeNote.TextWrapped = true
-    bridgeNote.Text = "FLING ARENA HUB INTEGRATION:\nMount this module directly into your master hub tab with:\ngetgenv().FlingArena:Mount(tab)\n\nControls: [RightControl] toggle GUI, [F] Flight, [N] Noclip, [T] Aim-Throw, [G] Grab Prop."
-    bridgeNote.Parent = tabs["Bridge"]
-    local noteCorner = Instance.new("UICorner")
-    noteCorner.CornerRadius = UDim.new(0, 7)
-    noteCorner.Parent = bridgeNote
-    createButton(tabs["Bridge"], "Unload & Clean All Modules", Icons.Close, Theme.AccentContainer, function() self:Unload() end)
-    selectTab("Movement")
-    self.StandaloneScreenGui = sg
-    self.MainFrame = main
+
+    local movement = ui:CreateTab("Movement", "move")
+    self:PopulateMovementTab(movement)
+    self:PopulateCombatTab(ui:CreateTab("Combat", "swords"))
+    self:PopulateVisualsTab(ui:CreateTab("Visuals", "eye"))
+    self:PopulateRewardsTab(ui:CreateTab("Rewards", "gift"))
+    self:PopulateBridgeTab(ui:CreateTab("Bridge", "settings"))
+    movement:Select()
 end
 
 function FlingArena:Mount(tab)
     if not tab then return end
-    if tab.AddSection then tab:AddSection("Movement & Flight") end
-    if tab.AddToggle then
-        self.FlyToggleRef = tab:AddToggle({ Name = "3D Camera Flight ([F])", Default = self.Config.Fly, Callback = function(v) self:SetFly(v) end })
-        self.NoclipToggleRef = tab:AddToggle({ Name = "Noclip ([N])", Default = self.Config.Noclip, Callback = function(v) self.Config.Noclip = v end })
-        tab:AddToggle({ Name = "Anti-Void Fall Saver", Default = self.Config.AntiVoid, Callback = function(v) self.Config.AntiVoid = v end })
-    end
-    if tab.AddSection then tab:AddSection("Combat & Fling") end
-    if tab.AddToggle then
-        self.FlingAuraToggleRef = tab:AddToggle({ Name = "Fling Aura / Yeet Aura ([V])", Default = self.Config.FlingAura, Callback = function(v) self:SetFlingAura(v) end })
-        tab:AddToggle({ Name = "Physics Touch Shockwave", Default = self.Config.PhysicsShockwave, Callback = function(v) self.Config.PhysicsShockwave = v end })
-        tab:AddToggle({ Name = "Auto-Aim Silent Throw ([T])", Default = self.Config.AutoAimThrow, Callback = function(v) self.Config.AutoAimThrow = v end })
-        tab:AddToggle({ Name = "QTE God (100% Break-Free)", Default = self.Config.AutoQTE, Callback = function(v) self.Config.AutoQTE = v end })
-        tab:AddToggle({ Name = "Fast Recovery (Anti-Ragdoll)", Default = self.Config.FastRecovery, Callback = function(v) self.Config.FastRecovery = v end })
-    end
-    if tab.AddSlider then
-        tab:AddSlider({ Name = "Aura Radius (Studs)", Min = 15, Max = 70, Default = self.Config.FlingAuraRadius, Callback = function(v) self.Config.FlingAuraRadius = v self:UpdateAuraVisual() end })
-    end
-    if tab.AddButton then
-        tab:AddButton({ Name = "Instant 360 Shockwave Pulse", Callback = function() self:PulseShockwaveOnce() end })
-        tab:AddButton({ Name = "Aim & Fling Nearest Target ([T])", Callback = function() self:AutoThrow() end })
-        tab:AddButton({ Name = "Redeem All Codes (+13,000 Coins)", Callback = function() self:RedeemAllCodes() end })
-    end
+    self:PopulateMovementTab(tab)
+    self:PopulateCombatTab(tab)
+    self:PopulateVisualsTab(tab)
+    self:PopulateRewardsTab(tab)
+    self:PopulateBridgeTab(tab)
 end
 
 function FlingArena:Init()
@@ -1286,7 +883,7 @@ function FlingArena:Init()
         elseif input.KeyCode == Enum.KeyCode.N then
             self.Config.Noclip = not self.Config.Noclip
             if self.NoclipToggleRef then
-                self.NoclipToggleRef.Set(self.Config.Noclip, true)
+                self.NoclipToggleRef.Set(self.Config.Noclip)
             end
         elseif input.KeyCode == Enum.KeyCode.V then
             self:SetFlingAura(not self.Config.FlingAura)
@@ -1294,10 +891,6 @@ function FlingArena:Init()
             self:AutoThrow()
         elseif input.KeyCode == Enum.KeyCode.G then
             self:GrabClosestProp()
-        elseif input.KeyCode == Enum.KeyCode.RightControl then
-            if self.MainFrame then
-                self:SetMenuVisible(not self.MainFrame.Visible)
-            end
         end
     end)
     table.insert(self.Connections, inputConn)
@@ -1305,6 +898,8 @@ function FlingArena:Init()
 end
 
 function FlingArena:Unload()
+    if self._Unloaded then return end
+    self._Unloaded = true
     self.Active = false
     self.Config.Fly = false
     self.Config.FlingAura = false
@@ -1322,10 +917,13 @@ function FlingArena:Unload()
         if ring then pcall(function() ring:Destroy() end) end
         pcall(function() root.AssemblyAngularVelocity = Vector3.zero end)
     end
-    if self.StandaloneScreenGui then
-        pcall(function() self.StandaloneScreenGui:Destroy() end)
-        self.StandaloneScreenGui = nil
+    if self.UI then
+        local ui = self.UI
+        self.UI = nil
+        pcall(function() ui:Unload() end)
     end
+    self.StandaloneScreenGui = nil
+    self.MainFrame = nil
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if hum then hum.PlatformStand = false end
     print("[FlingArena] Unloaded successfully.")

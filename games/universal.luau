@@ -34,10 +34,11 @@ local function CacheBust(url)
     return url .. sep .. "t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
 end
 
-local LiquidGlass = getgenv().LiquidGlass
+local LiquidGlass = getgenv().PotassiumUI
 if not LiquidGlass then
     local src = game:HttpGet(CacheBust(BaseURL .. "src/ui/liquid_glass.luau"))
     LiquidGlass = loadstring(src)()
+    getgenv().PotassiumUI = LiquidGlass
     getgenv().LiquidGlass = LiquidGlass
 end
 
@@ -88,7 +89,7 @@ end
 
 local Hub = LiquidGlass.new({
     Title = "POTASSIUM",
-    Subtitle = "Universal Experience Suite • MD3",
+    Subtitle = "Universal / Current session",
     Keybind = Enum.KeyCode.RightControl,
     PanicKey = Enum.KeyCode.End,
     ConfigFolder = "Universal",

@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Potassium | Browser design preview</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="../assets/reference/inter-regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/reference/inter-medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/reference/inter-semibold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/reference/lucide.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url("../assets/reference/inter-regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Inter;
+      src: url("../assets/reference/inter-medium.ttf") format("truetype");
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Inter;
+      src: url("../assets/reference/inter-semibold.ttf") format("truetype");
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Lucide;
+      src: url("../assets/reference/lucide.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    :root {
+      --surface: #121418;
+      --surface-low: #0e0e10;
+      --container: #1d1e22;
+      --surface-high: #282a2f;
+      --primary: #f3f5f9;
+      --on-primary: #18191d;
+      --text: #f3f5f9;
+      --secondary: #aeafb3;
+      --muted: #77787c;
+      --outline: #26282c;
+      font-family: Inter, sans-serif;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text);
+      background: #090b0e;
+      color-scheme: dark;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background:
+        radial-gradient(ellipse at 50% 30%, #15171c66, transparent 65%),
+        #090b0e;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button, input[type="range"], input[type="checkbox"] { cursor: pointer; }
+    button { border: 0; }
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--secondary);
+      outline-offset: 3px;
+    }
+    button:disabled { cursor: default; opacity: .5; }
+    .icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      font: 400 17px/1 Lucide;
+      font-synthesis: none;
+      speak: never;
+    }
+    .workspace {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(820px, calc(100vw - 28px));
+      height: min(650px, calc(100vh - 34px));
+      height: min(650px, calc(100dvh - 34px));
+      min-height: 214px;
+      transform: translate(-50%, -50%);
+      isolation: isolate;
+    }
+    .topbar {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 44px;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      gap: 12px;
+      align-items: center;
+    }
+    .round-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--outline);
+      border-radius: 50%;
+      background: var(--container);
+      color: var(--secondary);
+      transition: background .16s, color .16s;
+    }
+    .round-button .icon { font-size: 20px; }
+    .round-button:hover { color: var(--text); background: var(--surface-high); }
+    .navigation {
+      position: relative;
+      height: 44px;
+      min-width: 0;
+      padding: 5px;
+      overflow: hidden;
+      border: 1px solid var(--outline);
+      border-radius: 23px;
+      background: var(--surface);
+      box-shadow: 0 8px 26px #0003;
+    }
+    .marble {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      opacity: .86;
+      pointer-events: none;
+    }
+    .marble img {
+      position: absolute;
+      width: 401.4336917563%;
+      height: 1664%;
+      max-width: none;
+      left: -.1792114695%;
+      top: -2%;
+      user-select: none;
+      pointer-events: none;
+    }
+    .tab-rail {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: safe center;
+      gap: 4px;
+      height: 32px;
+      overflow: auto hidden;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-rail::-webkit-scrollbar { display: none; }
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      flex: 0 0 108px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 17px;
+      background: transparent;
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      transition: background .16s, color .16s, border-color .16s;
+    }
+    .tab .icon { width: 18px; font-size: 15px; }
+    .tab:hover { background: #282a2f99; color: var(--text); }
+    .tab[aria-selected="true"] {
+      background: #1d1e22d1;
+      color: var(--text);
+      border-color: #f3f5f938;
+    }
+    .tab:focus-visible { outline-offset: -3px; }
+    .workspace-heading {
+      position: absolute;
+      top: 54px;
+      left: 3px;
+      right: 4px;
+      height: 36px;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .workspace-heading:active { cursor: grabbing; }
+    .workspace-heading h1 {
+      margin: 0;
+      overflow: hidden;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 20px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .page-name { font-weight: 500; }
+    .session-status {
+      display: flex;
+      justify-content: flex-end;
+      gap: 7px;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 20px;
+      white-space: nowrap;
+    }
+    #status-text { overflow: hidden; text-overflow: ellipsis; }
+    .preview-mark { color: #929398; }
+    .viewport { position: absolute; inset: 98px 0 66px; }
+    .page {
+      position: absolute;
+      inset: 0;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--outline) transparent;
+      -webkit-overflow-scrolling: touch;
+    }
+    .page::-webkit-scrollbar { width: 3px; }
+    .page::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 3px; }
+    .masonry { position: relative; width: calc(100% - 4px); }
+    .section {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc((100% - 14px) / 2);
+      padding: 0 15px 11px;
+      border: 1px solid var(--outline);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 12px 36px #00000016;
+    }
+    .section h2 {
+      display: flex;
+      align-items: center;
+      height: 47px;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 24px;
+    }
+    .row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 40px;
+    }
+    .caption {
+      min-width: 0;
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 17px;
+      overflow-wrap: anywhere;
+    }
+    .toggle-row { cursor: pointer; }
+    .toggle-row.on .caption { color: var(--text); }
+    .toggle-input {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+    }
+    .switch {
+      position: relative;
+      flex: 0 0 38px;
+      width: 38px;
+      height: 22px;
+      border-radius: 11px;
+      background: var(--container);
+      transition: background .16s;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform .16s, background .16s;
+    }
+    .toggle-input:checked + .switch { background: var(--primary); }
+    .toggle-input:checked + .switch::after { transform: translateX(16px); background: var(--on-primary); }
+    .toggle-input:focus-visible + .switch { outline: 2px solid var(--secondary); outline-offset: 3px; }
+    .slider-row { display: block; height: 65px; }
+    .slider-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 2px; }
+    .slider-line .caption { padding-right: 8px; }
+    .slider-value { flex: 0 0 auto; color: var(--muted); font-size: 12px; line-height: 22px; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      --fill: 0%;
+      width: 100%;
+      height: 26px;
+      margin: 0;
+      padding: 0 5px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      appearance: none;
+      -webkit-appearance: none;
+      touch-action: pan-y;
+    }
+    .slider-row > input[type="range"] { position: absolute; left: 0; bottom: 0; }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 3px;
+      background: linear-gradient(to right, var(--primary) 0 var(--fill), var(--outline) var(--fill) 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 13px;
+      height: 13px;
+      margin-top: -4px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--primary);
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input[type="range"]::-moz-range-track { height: 5px; border-radius: 3px; background: var(--outline); }
+    input[type="range"]::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--primary); }
+    input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--primary); }
+    .dropdown-row, .color-row, .keybind-row { min-height: 42px; }
+    .field-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 0 0 132px;
+      min-width: 0;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 14px;
+      background: var(--container);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1;
+      transition: background .16s;
+    }
+    .field-button:hover, .field-button[aria-expanded="true"] { background: var(--surface-high); }
+    .field-button .field-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .field-button .icon { margin-left: auto; font-size: 13px; color: var(--secondary); }
+    .dropdown-row .field-value { flex: 1; text-align: center; }
+    .keybind-row .field-button { flex-basis: 118px; }
+    .keybind-row .field-button.capturing { outline: 1px solid var(--secondary); }
+    .input-row { min-height: 44px; }
+    .text-field {
+      width: 142px;
+      min-width: 0;
+      height: 28px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 7px;
+      background: var(--container);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 28px;
+    }
+    .input-row .text-field { flex: 0 0 142px; }
+    .color-swatch { flex: 0 0 30px; width: 30px; height: 18px; padding: 0; border-radius: 9px; box-shadow: inset 0 0 0 1px #ffffff14; }
+    .action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 16px;
+      background: var(--container);
+      color: var(--text);
+      font-size: 12px;
+      transition: background .16s;
+    }
+    .action:hover { background: var(--surface-high); }
+    .action .icon { font-size: 14px; color: var(--secondary); }
+    .paragraph { display: block; min-height: 60px; padding: 8px 0; }
+    .paragraph .caption { color: var(--text); }
+    .paragraph p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 17px; }
+    .dock {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: min(454px, calc(100% - 8px));
+      height: 44px;
+      padding: 7px;
+      border: 1px solid var(--outline);
+      border-radius: 23px;
+      background: var(--surface);
+      box-shadow: 0 12px 36px #0003;
+      transform: translateX(-50%);
+    }
+    .dock button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 0;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 15px;
+      background: var(--container);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1;
+      transition: background .16s, color .16s;
+    }
+    .dock button:hover { background: var(--surface-high); }
+    .dock .favorite { flex: 1 1 100px; justify-content: flex-start; color: var(--muted); }
+    .favorite::before { content: ""; flex: 0 0 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+    .dock .favorite[aria-pressed="true"] { color: var(--text); }
+    .favorite[aria-pressed="true"]::before { background: var(--primary); }
+    .favorite span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dock .session { flex: 0 0 68px; }
+    .dock .hide { flex: 0 0 54px; }
+    .session .icon { display: none; font-size: 15px; }
+    .mini-pill {
+      position: fixed;
+      left: 20px;
+      top: 60px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 144px;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--outline);
+      border-radius: 18px;
+      background: var(--container);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 8px 28px #0005;
+      touch-action: none;
+      user-select: none;
+    }
+    .mini-pill .icon { font-size: 16px; color: var(--secondary); }
+    .mini-pill:hover { background: var(--surface-high); }
+    .popup {
+      position: fixed;
+      z-index: 60;
+      max-width: calc(100vw - 16px);
+      max-height: calc(100dvh - 16px);
+      padding: 6px;
+      overflow: auto;
+      border: 1px solid var(--outline);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: 0 16px 48px #0009;
+      scrollbar-width: thin;
+      scrollbar-color: var(--outline) transparent;
+    }
+    .option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      height: 30px;
+      margin: 0 0 2px;
+      padding: 0 12px;
+      border-radius: 15px;
+      background: var(--container);
+      color: var(--text);
+      font-size: 13px;
+      text-align: left;
+    }
+    .option:last-child { margin-bottom: 0; }
+    .option:hover, .option[aria-selected="true"] { background: var(--surface-high); }
+    .option .icon { font-size: 14px; }
+    .option:focus-visible { outline-offset: -2px; }
+    .color-panel { padding: 10px 11px; }
+    .color-panel h2 { height: 23px; margin: 0; font-size: 13px; font-weight: 600; line-height: 23px; }
+    .channel { height: 44px; }
+    .channel label { display: flex; justify-content: space-between; color: var(--secondary); font-size: 12px; line-height: 22px; }
+    .channel output { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .channel input[type="range"] { display: block; height: 22px; padding: 0; }
+    .color-panel .text-field { width: 100%; margin-top: 8px; text-transform: uppercase; text-align: center; font-variant-numeric: tabular-nums; }
+    .toasts {
+      position: fixed;
+      right: 16px;
+      bottom: 20px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(310px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+    .toast {
+      min-height: 64px;
+      padding: 10px 14px;
+      border: 1px solid var(--outline);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 12px 36px #0005;
+      animation: toast-in .18s ease-out;
+      pointer-events: auto;
+    }
+    .toast strong { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; line-height: 17px; }
+    .toast p { margin: 0; color: var(--secondary); font-size: 12px; line-height: 17px; overflow-wrap: anywhere; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .no-motion *, .no-motion *::before, .no-motion *::after { animation: none !important; transition: none !important; }
+    @media (max-width: 959px) {
+      .section { width: 100%; }
+      .session-status { max-width: 55%; }
+    }
+    @media (max-width: 600px) {
+      .workspace-heading { gap: 8px; }
+      .preview-mark { font-size: 10px; }
+      .session-status .status-divider, #status-text { display: none; }
+      .navigation { padding-left: 4px; padding-right: 4px; }
+      .tab { flex-basis: 104px; }
+    }
+    @media (max-width: 380px) {
+      .dock .session { flex-basis: 28px; padding: 0; }
+      .session .icon { display: inline-flex; }
+      .session .session-text { display: none; }
+      .dock .hide { flex-basis: 44px; }
+      .session-status { max-width: 50%; }
+      .preview-mark { font-size: 9px; }
+      .field-button { flex-basis: 122px; }
+      .input-row .text-field { flex-basis: 132px; width: 132px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace" id="workspace" aria-labelledby="workspace-title">
+    <div class="topbar">
+      <button class="round-button" id="home-button" type="button" aria-label="Home" title="Home">
+        <span class="icon" data-icon="home" aria-hidden="true"></span>
+      </button>
+      <nav class="navigation" aria-label="Potassium navigation">
+        <div class="marble" aria-hidden="true" data-frame="0">
+          <img id="marble-atlas" src="../assets/reference/marble-loop.png" alt="" width="2240" height="832" draggable="false">
+        </div>
+        <div class="tab-rail" id="tab-rail" role="tablist" aria-label="Features"></div>
+      </nav>
+      <button class="round-button" id="settings-button" type="button" aria-label="Settings" title="Settings">
+        <span class="icon" data-icon="settings" aria-hidden="true"></span>
+      </button>
+    </div>
+    <header class="workspace-heading" id="drag-handle" title="Drag to move">
+      <h1 id="workspace-title">POTASSIUM <span class="page-name" id="page-name">/ Visuals</span></h1>
+      <div class="session-status">
+        <span class="preview-mark">Browser design preview</span>
+        <span class="status-divider" aria-hidden="true">/</span>
+        <span id="status-text" role="status">Current session</span>
+      </div>
+    </header>
+    <div class="viewport" id="viewport"></div>
+    <div class="dock" id="dock" role="toolbar" aria-label="Favorites">
+      <button class="favorite" type="button" data-favorite="PreviewOverlay" aria-label="Visuals" aria-pressed="true"><span>Visuals</span></button>
+      <button class="favorite" type="button" data-favorite="PreviewAssist" aria-label="Assist" aria-pressed="false"><span>Assist</span></button>
+      <button class="favorite" type="button" data-favorite="PreviewFlight" aria-label="Flight" aria-pressed="false"><span>Flight</span></button>
+      <button class="session" id="session-button" type="button" aria-label="Session"><span class="session-text">Session</span><span class="icon" data-icon="settings" aria-hidden="true"></span></button>
+      <button class="hide" id="hide-button" type="button" aria-label="Hide interface" title="Hide interface (Right Control)">hide</button>
+    </div>
+  </main>
+  <button class="mini-pill" id="restore-button" type="button" aria-label="Restore Potassium" title="Restore Potassium (Right Control)" hidden>
+    <span class="icon" data-icon="home" aria-hidden="true"></span><span>POTASSIUM</span>
+  </button>
+  <div id="popup-root"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions"></div>
+  <script>
+    "use strict";
+
+    const ICONS = Object.freeze({
+      home: "\uE0F8", combat: "\uE0B0", visuals: "\uE0BE", movement: "\uE1B4",
+      weapons: "\uE1B4", folder: "\uE0DC", settings: "\uE158", save: "\uE151",
+      load: "\uE0B6", refresh: "\uE149", power: "\uE144", keyboard: "\uE284",
+      check: "\uE070", down: "\uE071"
+    });
+    const MARBLE = Object.freeze({
+      frameWidth: 558, frameHeight: 50, offsetX: 1, offsetY: 1,
+      strideX: 560, strideY: 52, columns: 4, rows: 16,
+      frameCount: 64, duration: 8
+    });
+    const toggle = (label, flag, value) => ({ type: "toggle", label, flag, value });
+    const slider = (label, flag, min, max, value, step = 1, suffix = "") => ({ type: "slider", label, flag, min, max, value, step, suffix });
+    const dropdown = (label, flag, choices, value) => ({ type: "dropdown", label, flag, choices, value });
+    const color = (label, flag, value) => ({ type: "color", label, flag, value });
+    const keybind = (label, flag, value) => ({ type: "keybind", label, flag, value });
+    const action = (label, name, icon) => ({ type: "action", label, name, icon });
+    const paragraph = (label, body) => ({ type: "paragraph", label, body });
+    const TABS = [
+      { name: "Visuals", icon: "visuals", sections: [
+        { title: "Player overlay", controls: [
+          toggle("Enable visuals", "PreviewOverlay", true),
+          toggle("Bounding box", "PreviewBoxes", true),
+          dropdown("Box style", "PreviewBoxStyle", ["Corners", "Full box"], "Corners"),
+          toggle("Player names", "PreviewNames", true),
+          toggle("Health indicator", "PreviewHealth", true),
+          toggle("Distance", "PreviewDistance", true),
+          slider("View distance", "PreviewRange", 10, 500, 300, 1, " m")
+        ] },
+        { title: "Highlight colors", controls: [
+          color("Visible", "PreviewVisible", "#ef696e"),
+          color("Occluded", "PreviewOccluded", "#a37ed8"),
+          color("Teammates", "PreviewTeammates", "#74b0d0")
+        ] },
+        { title: "Glow", controls: [
+          toggle("Enable glow", "PreviewGlow", false),
+          slider("Strength", "PreviewStrength", .1, 1, .65, .01),
+          slider("Pulse speed", "PreviewPulse", .1, 3, 1, .1, "x")
+        ] }
+      ] },
+      { name: "Combat", icon: "combat", sections: [
+        { title: "Target settings", controls: [
+          toggle("Aim assist", "PreviewAssist", false),
+          dropdown("Target bone", "PreviewBone", ["Head", "Chest", "Legs"], "Head"),
+          keybind("Hold key", "PreviewHold", "LeftShift"),
+          toggle("Visible only", "PreviewVisibleOnly", true),
+          slider("Field of view", "PreviewFOV", 20, 400, 120, 1, " px")
+        ] },
+        { title: "Smoothing", controls: [
+          slider("Response", "PreviewSmoothing", 1, 30, 8.5, .1, "x"),
+          paragraph("Control preview", "Fine-tune the response value for your current profile.")
+        ] }
+      ] },
+      { name: "Movement", icon: "movement", sections: [
+        { title: "Movement settings", controls: [
+          toggle("Flight", "PreviewFlight", false),
+          slider("Flight speed", "PreviewFlightSpeed", 10, 200, 65, 1, " studs/s"),
+          toggle("Custom speed", "PreviewCustomSpeed", false),
+          slider("Walk speed", "PreviewWalkSpeed", 16, 120, 24)
+        ] },
+        { title: "Input", controls: [
+          keybind("Flight key", "PreviewFlightKey", "F"),
+          paragraph("Compact dock", "Keep Visuals, Assist, and Flight within reach.")
+        ] }
+      ] },
+      { name: "Config", icon: "settings", sections: [
+        { title: "Configuration", controls: [
+          { type: "input", label: "Profile name", flag: "PreviewProfile", value: "default" },
+          action("Save configuration", "save", "save"),
+          action("Load configuration", "load", "load"),
+          toggle("Autosave", "PreviewAutosave", false)
+        ] },
+        { title: "Interface", controls: [
+          toggle("Animations", "PreviewAnimations", true),
+          action("Show notification", "notify"),
+          action("Center workspace", "center", "refresh"),
+          action("Minimize", "minimize"),
+          action("Unload interface", "unload", "power")
+        ] }
+      ] }
+    ];
+
+    const workspace = document.getElementById("workspace");
+    const rail = document.getElementById("tab-rail");
+    const viewport = document.getElementById("viewport");
+    const popupRoot = document.getElementById("popup-root");
+    const restoreButton = document.getElementById("restore-button");
+    const statusText = document.getElementById("status-text");
+    const descriptors = new Map();
+    const controls = new Map();
+    const pages = new Map();
+    const state = Object.create(null);
+    const favorites = [...document.querySelectorAll("[data-favorite]")];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let activeTab = "Visuals";
+    let popup = null;
+    let capturing = null;
+    let visible = true;
+    let unloaded = false;
+    let movedWorkspace = false;
+    let suppressRestoreClick = false;
+    let dirty = false;
+    let layoutFrame = 0;
+    let marbleFrame = -1;
+    let animationFrame = 0;
+    let marbleAvailable = true;
+    const animationStarted = performance.now();
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function icon(name) {
+      const node = element("span", "icon", ICONS[name] || ICONS.folder);
+      node.setAttribute("aria-hidden", "true");
+      return node;
+    }
+
+    function button(className, label) {
+      const node = element("button", className, label);
+      node.type = "button";
+      return node;
+    }
+
+    function normalize(descriptor, value) {
+      switch (descriptor.type) {
+        case "toggle": return typeof value === "boolean" ? value : undefined;
+        case "slider": {
+          if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+          const clamped = Math.min(descriptor.max, Math.max(descriptor.min, value));
+          if (clamped === descriptor.min || clamped === descriptor.max) return clamped;
+          const rounded = descriptor.min + Math.round((clamped - descriptor.min) / descriptor.step) * descriptor.step;
+          return Number(Math.min(descriptor.max, Math.max(descriptor.min, rounded)).toFixed(5));
+        }
+        case "dropdown": return descriptor.choices.includes(value) ? value : undefined;
+        case "color": return typeof value === "string" && /^#[a-f\d]{6}$/i.test(value) ? value.toLowerCase() : undefined;
+        case "input": return typeof value === "string" ? value.slice(0, 80) : undefined;
+        case "keybind": return typeof value === "string" && /^[a-z\d]{1,32}$/i.test(value) && !["End", "RightControl", "Escape"].includes(value) ? value : undefined;
+        default: return undefined;
+      }
+    }
+
+    function setValue(flag, value, markDirty = true) {
+      const descriptor = descriptors.get(flag);
+      if (!descriptor) return;
+      const normalized = normalize(descriptor, value);
+      if (normalized === undefined) return;
+      state[flag] = normalized;
+      if (markDirty) dirty = true;
+      controls.get(flag)?.refresh();
+      for (const favorite of favorites) {
+        if (favorite.dataset.favorite === flag) favorite.setAttribute("aria-pressed", String(normalized));
+      }
+      if (flag === "PreviewOverlay" && markDirty) statusText.textContent = normalized ? "Overlay enabled" : "Overlay disabled";
+      if (flag === "PreviewAnimations") {
+        document.documentElement.classList.toggle("no-motion", !normalized);
+        updateAnimation();
+      }
+      if (popup?.flag === flag && popup.refresh) popup.refresh();
+    }
+
+    function rangeFill(input, value, min, max) {
+      input.style.setProperty("--fill", `${(value - min) / (max - min) * 100}%`);
+    }
+
+    function makeControl(descriptor) {
+      const row = element("div", `row ${descriptor.type}-row`);
+      const caption = element("span", "caption", descriptor.label);
+      const id = descriptor.flag || `action-${descriptor.name}`;
+      caption.id = `label-${id}`;
+      let refresh = () => {};
+      if (descriptor.flag) {
+        descriptors.set(descriptor.flag, descriptor);
+        state[descriptor.flag] = descriptor.value;
+      }
+
+      if (descriptor.type === "toggle") {
+        const label = element("label", "row toggle-row");
+        const input = element("input", "toggle-input");
+        input.id = descriptor.flag;
+        input.type = "checkbox";
+        input.setAttribute("role", "switch");
+        input.setAttribute("aria-labelledby", caption.id);
+        label.append(caption, input, element("span", "switch"));
+        input.addEventListener("change", () => setValue(descriptor.flag, input.checked));
+        refresh = () => {
+          input.checked = state[descriptor.flag];
+          label.classList.toggle("on", input.checked);
+        };
+        controls.set(descriptor.flag, { refresh, input });
+        refresh();
+        return label;
+      }
+
+      if (descriptor.type === "slider") {
+        const line = element("div", "slider-line");
+        const output = element("output", "slider-value");
+        const input = element("input");
+        const decimals = Math.max(0, Math.ceil(-Math.log10(descriptor.step)));
+        input.type = "range";
+        input.id = descriptor.flag;
+        input.min = descriptor.min;
+        input.max = descriptor.max;
+        input.step = descriptor.step;
+        input.setAttribute("aria-labelledby", caption.id);
+        output.htmlFor = input.id;
+        line.append(caption, output);
+        row.append(line, input);
+        input.addEventListener("input", () => setValue(descriptor.flag, Number(input.value)));
+        refresh = () => {
+          const value = state[descriptor.flag];
+          input.value = value;
+          output.value = value.toFixed(decimals) + descriptor.suffix;
+          input.setAttribute("aria-valuetext", output.value);
+          rangeFill(input, value, descriptor.min, descriptor.max);
+        };
+      } else if (descriptor.type === "dropdown") {
+        const field = button("field-button");
+        const value = element("span", "field-value");
+        field.id = descriptor.flag;
+        field.setAttribute("aria-labelledby", caption.id);
+        field.setAttribute("aria-haspopup", "listbox");
+        field.setAttribute("aria-expanded", "false");
+        field.append(value, icon("down"));
+        row.append(caption, field);
+        field.addEventListener("click", () => {
+          if (popup?.anchor === field) closePopup();
+          else openDropdown(descriptor, field);
+        });
+        field.addEventListener("keydown", event => {
+          if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+          event.preventDefault();
+          openDropdown(descriptor, field, event.key === "ArrowUp" ? -1 : 0);
+        });
+        refresh = () => { value.textContent = state[descriptor.flag]; };
+      } else if (descriptor.type === "input") {
+        const input = element("input", "text-field");
+        input.type = "text";
+        input.id = descriptor.flag;
+        input.maxLength = 80;
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.setAttribute("aria-labelledby", caption.id);
+        input.addEventListener("input", () => setValue(descriptor.flag, input.value));
+        row.append(caption, input);
+        refresh = () => { if (input.value !== state[descriptor.flag]) input.value = state[descriptor.flag]; };
+      } else if (descriptor.type === "color") {
+        const field = button("color-swatch");
+        field.id = descriptor.flag;
+        field.setAttribute("aria-haspopup", "dialog");
+        field.setAttribute("aria-expanded", "false");
+        field.addEventListener("click", () => {
+          if (popup?.anchor === field) closePopup();
+          else openColor(descriptor, field);
+        });
+        row.append(caption, field);
+        refresh = () => {
+          field.style.backgroundColor = state[descriptor.flag];
+          field.setAttribute("aria-label", `${descriptor.label}: ${state[descriptor.flag].toUpperCase()}`);
+          field.title = state[descriptor.flag].toUpperCase();
+        };
+      } else if (descriptor.type === "keybind") {
+        const field = button("field-button");
+        field.id = descriptor.flag;
+        field.setAttribute("aria-labelledby", caption.id);
+        field.setAttribute("aria-pressed", "false");
+        field.addEventListener("click", () => {
+          closePopup();
+          cancelCapture();
+          capturing = { flag: descriptor.flag, field };
+          field.textContent = "Press a key...";
+          field.classList.add("capturing");
+          field.setAttribute("aria-pressed", "true");
+        });
+        row.append(caption, field);
+        refresh = () => { field.textContent = state[descriptor.flag]; };
+      } else if (descriptor.type === "action") {
+        const field = button("action");
+        if (descriptor.icon) field.append(icon(descriptor.icon));
+        field.append(element("span", "", descriptor.label));
+        field.addEventListener("click", () => runAction(descriptor.name));
+        row.append(field);
+      } else if (descriptor.type === "paragraph") {
+        row.className = "row paragraph";
+        row.append(caption, element("p", "", descriptor.body));
+      }
+
+      if (descriptor.flag) {
+        controls.set(descriptor.flag, { refresh });
+        refresh();
+      }
+      return row;
+    }
+
+    function buildTabs() {
+      for (const tab of TABS) {
+        const tabButton = button("tab");
+        const tabId = `tab-${tab.name.toLowerCase()}`;
+        const panelId = `page-${tab.name.toLowerCase()}`;
+        tabButton.id = tabId;
+        tabButton.setAttribute("role", "tab");
+        tabButton.setAttribute("aria-controls", panelId);
+        tabButton.setAttribute("aria-selected", "false");
+        tabButton.tabIndex = -1;
+        tabButton.append(icon(tab.icon), element("span", "", tab.name));
+        tabButton.addEventListener("click", () => selectTab(tab.name));
+        rail.append(tabButton);
+        const page = element("section", "page");
+        page.id = panelId;
+        page.hidden = true;
+        page.setAttribute("role", "tabpanel");
+        page.setAttribute("aria-labelledby", tabId);
+        page.tabIndex = 0;
+        const masonry = element("div", "masonry");
+        for (const section of tab.sections) {
+          const card = element("section", "section");
+          const heading = element("h2", "", section.title);
+          heading.id = `${panelId}-${masonry.children.length}`;
+          card.setAttribute("aria-labelledby", heading.id);
+          card.append(heading);
+          for (const descriptor of section.controls) card.append(makeControl(descriptor));
+          masonry.append(card);
+        }
+        page.append(masonry);
+        page.addEventListener("scroll", () => closePopup(), { passive: true });
+        viewport.append(page);
+        pages.set(tab.name, { page, masonry, tabButton });
+      }
+    }
+
+    function layoutCards() {
+      layoutFrame = 0;
+      const entry = pages.get(activeTab);
+      if (!entry || !visible) return;
+      const { masonry } = entry;
+      const columns = window.innerWidth < 960 || workspace.clientWidth < 680 ? 1 : 2;
+      const width = masonry.clientWidth;
+      const cardWidth = (width - (columns - 1) * 14) / columns;
+      const bottoms = Array(columns).fill(0);
+      for (const card of masonry.children) {
+        const column = columns === 2 && bottoms[1] < bottoms[0] ? 1 : 0;
+        card.style.width = `${cardWidth}px`;
+        card.style.left = `${column * (cardWidth + 14)}px`;
+        card.style.top = `${bottoms[column]}px`;
+        bottoms[column] += card.offsetHeight + 14;
+      }
+      masonry.style.height = `${Math.max(...bottoms) + 2}px`;
+    }
+
+    function requestLayout() {
+      if (!layoutFrame) layoutFrame = requestAnimationFrame(layoutCards);
+    }
+
+    function selectTab(name, focus = false) {
+      if (!pages.has(name)) return;
+      closePopup();
+      cancelCapture();
+      activeTab = name;
+      for (const [pageName, entry] of pages) {
+        const selected = pageName === name;
+        entry.page.hidden = !selected;
+        entry.tabButton.setAttribute("aria-selected", String(selected));
+        entry.tabButton.tabIndex = selected ? 0 : -1;
+      }
+      document.getElementById("page-name").textContent = `/ ${name}`;
+      const selected = pages.get(name).tabButton;
+      const left = selected.offsetLeft;
+      if (left < rail.scrollLeft) rail.scrollLeft = left;
+      else if (left + selected.offsetWidth > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = left + selected.offsetWidth - rail.clientWidth;
+      if (focus) selected.focus({ preventScroll: true });
+      layoutCards();
+    }
+
+    function closePopup(returnFocus = false) {
+      if (!popup) return;
+      const { anchor, node } = popup;
+      popup = null;
+      anchor.setAttribute("aria-expanded", "false");
+      anchor.removeAttribute("aria-controls");
+      node.remove();
+      if (returnFocus && visible) anchor.focus({ preventScroll: true });
+    }
+
+    function placePopup() {
+      if (!popup) return;
+      const { node, anchor, width } = popup;
+      const rect = anchor.getBoundingClientRect();
+      node.style.width = `${Math.min(width, window.innerWidth - 16)}px`;
+      const popupWidth = node.offsetWidth;
+      const popupHeight = node.offsetHeight;
+      let top = rect.bottom + 8;
+      if (top + popupHeight > window.innerHeight - 8) top = rect.top - popupHeight - 8;
+      node.style.left = `${Math.max(8, Math.min(rect.right - popupWidth, window.innerWidth - popupWidth - 8))}px`;
+      node.style.top = `${Math.max(8, Math.min(top, window.innerHeight - popupHeight - 8))}px`;
+    }
+
+    function createPopup(anchor, width, className, flag) {
+      closePopup();
+      cancelCapture();
+      const node = element("div", `popup ${className || ""}`);
+      node.id = "active-popup";
+      popup = { node, anchor, width, flag };
+      anchor.setAttribute("aria-expanded", "true");
+      anchor.setAttribute("aria-controls", node.id);
+      popupRoot.append(node);
+      return node;
+    }
+
+    function openDropdown(descriptor, field, direction = 0) {
+      const panel = createPopup(field, 220, "", descriptor.flag);
+      panel.setAttribute("role", "listbox");
+      panel.setAttribute("aria-label", descriptor.label);
+      const options = [];
+      for (const choice of descriptor.choices) {
+        const option = button("option", choice);
+        const selected = state[descriptor.flag] === choice;
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", String(selected));
+        if (selected) option.append(icon("check"));
+        option.addEventListener("click", () => {
+          setValue(descriptor.flag, choice);
+          closePopup(true);
+        });
+        panel.append(option);
+        options.push(option);
+      }
+      panel.addEventListener("keydown", event => {
+        const index = options.indexOf(document.activeElement);
+        let next = index;
+        if (event.key === "ArrowDown") next = (index + 1) % options.length;
+        else if (event.key === "ArrowUp") next = (index - 1 + options.length) % options.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = options.length - 1;
+        else if (event.key === "Tab") { closePopup(true); return; }
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+        options[next].focus({ preventScroll: true });
+      });
+      placePopup();
+      const selectedIndex = descriptor.choices.indexOf(state[descriptor.flag]);
+      options[direction < 0 ? options.length - 1 : Math.max(0, selectedIndex)].focus({ preventScroll: true });
+    }
+
+    function rgbChannels(hex) {
+      return [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+    }
+
+    function rgbHex(channels) {
+      return `#${channels.map(value => value.toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    function openColor(descriptor, field) {
+      const panel = createPopup(field, 244, "color-panel", descriptor.flag);
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-label", `${descriptor.label} color`);
+      panel.append(element("h2", "", descriptor.label));
+      const channelControls = [];
+      for (const [index, name] of ["Red", "Green", "Blue"].entries()) {
+        const channel = element("div", "channel");
+        const label = element("label", "", name);
+        const output = element("output");
+        const input = element("input");
+        input.type = "range";
+        input.id = `color-channel-${index}`;
+        input.min = 0;
+        input.max = 255;
+        input.step = 1;
+        label.htmlFor = input.id;
+        output.htmlFor = input.id;
+        label.append(output);
+        channel.append(label, input);
+        panel.append(channel);
+        input.addEventListener("input", () => {
+          const values = rgbChannels(state[descriptor.flag]);
+          values[index] = Number(input.value);
+          setValue(descriptor.flag, rgbHex(values));
+        });
+        channelControls.push({ input, output });
+      }
+      const hex = element("input", "text-field");
+      hex.type = "text";
+      hex.maxLength = 7;
+      hex.autocomplete = "off";
+      hex.spellcheck = false;
+      hex.setAttribute("aria-label", "Hex color");
+      function commitHex() {
+        const value = hex.value.startsWith("#") ? hex.value : `#${hex.value}`;
+        if (/^#[a-f\d]{6}$/i.test(value)) setValue(descriptor.flag, value);
+        hex.value = state[descriptor.flag].toUpperCase();
+      }
+      hex.addEventListener("input", () => {
+        const value = hex.value.startsWith("#") ? hex.value : `#${hex.value}`;
+        if (/^#[a-f\d]{6}$/i.test(value)) setValue(descriptor.flag, value);
+      });
+      hex.addEventListener("change", commitHex);
+      hex.addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); commitHex(); closePopup(true); }
+      });
+      panel.append(hex);
+      popup.refresh = () => {
+        const values = rgbChannels(state[descriptor.flag]);
+        channelControls.forEach(({ input, output }, index) => {
+          input.value = values[index];
+          output.value = values[index];
+          rangeFill(input, values[index], 0, 255);
+        });
+        if (document.activeElement !== hex) hex.value = state[descriptor.flag].toUpperCase();
+      };
+      popup.refresh();
+      placePopup();
+      channelControls[0].input.focus({ preventScroll: true });
+    }
+
+    function notify(title, message) {
+      const host = document.getElementById("toasts");
+      while (host.children.length >= 3) host.firstElementChild.remove();
+      const toast = element("div", "toast");
+      toast.append(element("strong", "", title), element("p", "", message));
+      host.append(toast);
+      window.setTimeout(() => toast.remove(), 3500);
+    }
+
+    function profileName() {
+      const name = state.PreviewProfile.trim();
+      if (!/^[a-z\d_-]{1,80}$/i.test(name)) {
+        notify("Profile name", "Use letters, numbers, underscores or dashes.");
+        return null;
+      }
+      return name;
+    }
+
+    function saveProfile(quiet = false) {
+      const name = profileName();
+      if (!name) return;
+      try {
+        localStorage.setItem(`potassium.preview.profile.${name}`, JSON.stringify({ version: 1, values: state }));
+        dirty = false;
+        statusText.textContent = `${name} / Saved`;
+        if (!quiet) notify("Configuration saved", name);
+      } catch {
+        if (!quiet) notify("Save unavailable", "This profile could not be saved.");
+      }
+    }
+
+    function loadProfile() {
+      const name = profileName();
+      if (!name) return;
+      try {
+        const saved = localStorage.getItem(`potassium.preview.profile.${name}`);
+        if (!saved) { notify("Profile unavailable", `No saved profile found for ${name}.`); return; }
+        const profile = JSON.parse(saved);
+        if (profile?.version !== 1 || !profile.values || typeof profile.values !== "object" || Array.isArray(profile.values)) throw new Error("Invalid profile");
+        for (const [flag, descriptor] of descriptors) {
+          if (!Object.hasOwn(profile.values, flag)) continue;
+          const value = normalize(descriptor, profile.values[flag]);
+          if (value !== undefined) setValue(flag, value, false);
+        }
+        dirty = false;
+        statusText.textContent = `${name} / Loaded`;
+        notify("Configuration loaded", name);
+      } catch {
+        notify("Load unavailable", "This profile could not be loaded.");
+      }
+    }
+
+    function centerWorkspace() {
+      movedWorkspace = false;
+      workspace.style.left = "50%";
+      workspace.style.top = "50%";
+      closePopup();
+    }
+
+    function cancelCapture() {
+      if (!capturing) return;
+      const previous = capturing;
+      capturing = null;
+      previous.field.classList.remove("capturing");
+      previous.field.setAttribute("aria-pressed", "false");
+      controls.get(previous.flag)?.refresh();
+    }
+
+    function setVisible(value) {
+      closePopup();
+      cancelCapture();
+      visible = value;
+      workspace.hidden = !value;
+      restoreButton.hidden = value;
+      if (value) {
+        unloaded = false;
+        layoutCards();
+        pages.get(activeTab).tabButton.focus({ preventScroll: true });
+      } else {
+        restoreButton.focus({ preventScroll: true });
+      }
+      updateAnimation();
+    }
+
+    function runAction(name) {
+      if (name === "save") saveProfile();
+      else if (name === "load") loadProfile();
+      else if (name === "notify") notify("Potassium", "Your settings have been updated.");
+      else if (name === "center") centerWorkspace();
+      else if (name === "minimize") setVisible(false);
+      else if (name === "unload") {
+        unloaded = true;
+        setVisible(false);
+        document.getElementById("toasts").replaceChildren();
+      }
+    }
+
+    function clampWorkspace(x, y) {
+      const halfWidth = workspace.offsetWidth / 2;
+      const halfHeight = workspace.offsetHeight / 2;
+      return {
+        x: Math.max(halfWidth + 8, Math.min(x, window.innerWidth - halfWidth - 8)),
+        y: Math.max(halfHeight + 8, Math.min(y, window.innerHeight - halfHeight - 8))
+      };
+    }
+
+    function bindDrag(handle, minimized) {
+      let drag = null;
+      handle.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        closePopup();
+        const target = minimized ? restoreButton : workspace;
+        const rect = target.getBoundingClientRect();
+        drag = {
+          id: event.pointerId, x: event.clientX, y: event.clientY,
+          left: rect.left + (minimized ? 0 : rect.width / 2),
+          top: rect.top + (minimized ? 0 : rect.height / 2), moved: false
+        };
+        if (minimized) suppressRestoreClick = false;
+        handle.setPointerCapture(event.pointerId);
+      });
+      handle.addEventListener("pointermove", event => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+        drag.moved = true;
+        if (minimized) {
+          suppressRestoreClick = true;
+          restoreButton.style.left = `${Math.max(8, Math.min(drag.left + dx, window.innerWidth - restoreButton.offsetWidth - 8))}px`;
+          restoreButton.style.top = `${Math.max(8, Math.min(drag.top + dy, window.innerHeight - restoreButton.offsetHeight - 8))}px`;
+        } else {
+          movedWorkspace = true;
+          const point = clampWorkspace(drag.left + dx, drag.top + dy);
+          workspace.style.left = `${point.x}px`;
+          workspace.style.top = `${point.y}px`;
+        }
+      });
+      function endDrag(event) {
+        if (!drag || event.pointerId !== drag.id) return;
+        if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+        drag = null;
+      }
+      handle.addEventListener("pointerup", endDrag);
+      handle.addEventListener("pointercancel", endDrag);
+      handle.addEventListener("lostpointercapture", () => { drag = null; });
+    }
+
+    function drawMarble(index) {
+      if (!marbleAvailable || marbleFrame === index) return;
+      marbleFrame = index;
+      const image = document.getElementById("marble-atlas");
+      // Crop one padded, row-major 558x50 frame before stretching it to the rail.
+      const x = MARBLE.offsetX + index % MARBLE.columns * MARBLE.strideX;
+      const y = MARBLE.offsetY + Math.floor(index / MARBLE.columns) * MARBLE.strideY;
+      image.style.left = `${-x / MARBLE.frameWidth * 100}%`;
+      image.style.top = `${-y / MARBLE.frameHeight * 100}%`;
+      image.parentElement.dataset.frame = index;
+    }
+
+    function animateMarble(now) {
+      animationFrame = 0;
+      if (!visible || document.hidden || !state.PreviewAnimations || reducedMotion.matches || !marbleAvailable) return;
+      const seconds = (now - animationStarted) / 1000;
+      drawMarble(Math.floor(seconds % MARBLE.duration * MARBLE.frameCount / MARBLE.duration));
+      animationFrame = requestAnimationFrame(animateMarble);
+    }
+
+    function updateAnimation() {
+      if (animationFrame) cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      if (visible && !document.hidden && state.PreviewAnimations && !reducedMotion.matches && marbleAvailable) {
+        animationFrame = requestAnimationFrame(animateMarble);
+      } else drawMarble(0);
+    }
+
+    for (const node of document.querySelectorAll("[data-icon]")) node.textContent = ICONS[node.dataset.icon] || ICONS.folder;
+    buildTabs();
+    selectTab("Visuals");
+    bindDrag(document.getElementById("drag-handle"), false);
+    bindDrag(restoreButton, true);
+
+    rail.addEventListener("keydown", event => {
+      let index = TABS.findIndex(tab => tab.name === activeTab);
+      if (event.key === "ArrowRight") index = (index + 1) % TABS.length;
+      else if (event.key === "ArrowLeft") index = (index - 1 + TABS.length) % TABS.length;
+      else if (event.key === "Home") index = 0;
+      else if (event.key === "End") index = TABS.length - 1;
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+      selectTab(TABS[index].name, true);
+    });
+    for (const favorite of favorites) {
+      favorite.addEventListener("click", () => {
+        const flag = favorite.dataset.favorite;
+        setValue(flag, !state[flag]);
+      });
+    }
+    document.getElementById("home-button").addEventListener("click", () => selectTab("Visuals"));
+    document.getElementById("settings-button").addEventListener("click", () => selectTab("Config"));
+    document.getElementById("session-button").addEventListener("click", () => selectTab("Config"));
+    document.getElementById("hide-button").addEventListener("click", () => setVisible(false));
+    restoreButton.addEventListener("click", event => {
+      if (suppressRestoreClick && event.detail !== 0) { suppressRestoreClick = false; return; }
+      setVisible(true);
+    });
+
+    document.addEventListener("pointerdown", event => {
+      if (popup && !popup.node.contains(event.target) && !popup.anchor.contains(event.target)) closePopup();
+      if (capturing && !capturing.field.contains(event.target)) cancelCapture();
+    });
+    document.addEventListener("focusin", event => {
+      if (popup && !popup.node.contains(event.target) && !popup.anchor.contains(event.target)) closePopup();
+    });
+    document.addEventListener("keydown", event => {
+      if (capturing) {
+        event.preventDefault();
+        const capture = capturing;
+        cancelCapture();
+        if (["Escape", "End"].includes(event.key) || event.code === "ControlRight") return;
+        const names = {
+          ShiftLeft: "LeftShift", ShiftRight: "RightShift", ControlLeft: "LeftControl",
+          AltLeft: "LeftAlt", AltRight: "RightAlt", MetaLeft: "LeftMeta", MetaRight: "RightMeta",
+          ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Space: "Space"
+        };
+        const name = names[event.code] || (event.code.startsWith("Key") ? event.code.slice(3) : event.code.startsWith("Digit") ? event.code.slice(5) : event.code || event.key);
+        setValue(capture.flag, name);
+        return;
+      }
+      if (event.key === "Escape" && popup) { event.preventDefault(); closePopup(true); return; }
+      if (event.defaultPrevented || event.repeat || event.target.closest("input, textarea, [contenteditable='true']")) return;
+      if (event.code === "ControlRight") { event.preventDefault(); setVisible(!visible); }
+      else if (event.key === "End" && !popup && visible) { event.preventDefault(); runAction("unload"); }
+    });
+
+    window.addEventListener("resize", () => {
+      closePopup();
+      if (movedWorkspace) {
+        const point = clampWorkspace(parseFloat(workspace.style.left), parseFloat(workspace.style.top));
+        workspace.style.left = `${point.x}px`;
+        workspace.style.top = `${point.y}px`;
+      }
+      if (!visible) {
+        const rect = restoreButton.getBoundingClientRect();
+        restoreButton.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8))}px`;
+        restoreButton.style.top = `${Math.max(8, Math.min(rect.top, window.innerHeight - rect.height - 8))}px`;
+      }
+      requestLayout();
+    });
+    new ResizeObserver(requestLayout).observe(viewport);
+    document.fonts.ready.then(requestLayout);
+    document.addEventListener("visibilitychange", updateAnimation);
+    reducedMotion.addEventListener("change", updateAnimation);
+    document.getElementById("marble-atlas").addEventListener("error", event => {
+      marbleAvailable = false;
+      updateAnimation();
+      const image = event.currentTarget;
+      image.style.cssText = "width:100%;height:100%;left:0;top:0";
+      image.src = "../assets/reference/marble.png";
+    }, { once: true });
+    window.setInterval(() => {
+      if (!unloaded && state.PreviewAutosave && dirty && /^[a-z\d_-]{1,80}$/i.test(state.PreviewProfile.trim())) saveProfile(true);
+    }, 10000);
+    updateAnimation();
+  </script>
+</body>
+</html>

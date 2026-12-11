@@ -51,7 +51,7 @@ local function CacheBust(url)
     return url .. sep .. "nocache=" .. tostring(os.time()) .. "_" .. tostring(math.random(10000, 99999))
 end
 
-local LiquidGlass = getgenv and getgenv().LiquidGlass
+local LiquidGlass = getgenv and getgenv().PotassiumUI
 if not LiquidGlass then
     local ok, res = pcall(function()
         return game:HttpGet(CacheBust(BaseURL .. "src/ui/liquid_glass.luau"))
@@ -60,7 +60,10 @@ if not LiquidGlass then
         local fn = loadstring(res)
         if fn then
             LiquidGlass = fn()
-            if getgenv then getgenv().LiquidGlass = LiquidGlass end
+            if getgenv then
+                getgenv().PotassiumUI = LiquidGlass
+                getgenv().LiquidGlass = LiquidGlass
+            end
         end
     end
 end
@@ -682,7 +685,7 @@ function Suite:BuildUI()
 
     local Hub = LiquidGlass.new({
         Title = "KIT PVP FFA [1.21]",
-        Subtitle = "Liquid Glass • Material Design 3",
+        Subtitle = "Kit PVP FFA / Current session",
         Keybind = Enum.KeyCode.RightShift,
         PanicKey = Enum.KeyCode.End,
         ConfigFolder = "KitPvPFFA",

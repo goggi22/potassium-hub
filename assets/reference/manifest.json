@@ -1,0 +1,1094 @@
+{
+  "schema_version": 1,
+  "generator": "tools/build_reference_assets.py",
+  "source_sha256": {
+    "fonts_header": "1d8dd22bd6ddafd85fd5c61c6d256a8eb1a66ac4bf7cfef250a679ab973679f4",
+    "reference_ui": "0d7e50ee62261ea7993ebc0411f348f53022a6e9c6f7ab8b5336078e4528390d",
+    "marble_header": "fa9c41fc226a3e65b5183b5295e338305f6923f1d7977af10b4cd2c7557cb307",
+    "adapted_shader": "74d4232739666c5334fb8d2f57132b79ed7853486a443d7f1b922582a0b43d4b",
+    "marble_pgm": "250ecf64dbbe37e365f9bb96a44a787824bc32cdccf8d395787b6339da24f710",
+    "original_shader": "35aab6cc24adbc212daf716ddc0a987b410fa93f7c2157445930d316c3b4bbc3"
+  },
+  "assets": {
+    "inter-regular.ttf": {
+      "kind": "font",
+      "family": "Inter",
+      "embedded_family": "Inter",
+      "embedded_subfamily": "Regular",
+      "postscript_name": "Inter-Regular",
+      "weight": 400,
+      "style": "normal",
+      "glyph_count": 518,
+      "mapped_codepoints": 230,
+      "license": "Inter-LICENSE.txt",
+      "source_array": "MenuFonts::Regular",
+      "bytes": 66664,
+      "sha256": "ce08d60fd1ef450b34e22de069928f55b0332ff9fc2eef67fe51a87d608ce9d1"
+    },
+    "inter-medium.ttf": {
+      "kind": "font",
+      "family": "Inter",
+      "embedded_family": "Inter Medium",
+      "embedded_subfamily": "Regular",
+      "postscript_name": "Inter-Medium",
+      "weight": 500,
+      "style": "normal",
+      "glyph_count": 518,
+      "mapped_codepoints": 230,
+      "license": "Inter-LICENSE.txt",
+      "source_array": "MenuFonts::Medium",
+      "bytes": 66764,
+      "sha256": "1b8ea6dd4e805ac6d9df6d78b79dece962d49ff1d68b6cd70fd4a554f3c5fbe7"
+    },
+    "inter-semibold.ttf": {
+      "kind": "font",
+      "family": "Inter",
+      "embedded_family": "Inter SemiBold",
+      "embedded_subfamily": "Regular",
+      "postscript_name": "Inter-SemiBold",
+      "weight": 600,
+      "style": "normal",
+      "glyph_count": 518,
+      "mapped_codepoints": 230,
+      "license": "Inter-LICENSE.txt",
+      "source_array": "MenuFonts::Semibold",
+      "bytes": 66872,
+      "sha256": "451a317c78c9d9b03572562fa2a01a0b7b713c20d1696f6dbd1518194baf8a9b"
+    },
+    "lucide.ttf": {
+      "kind": "font",
+      "family": "lucide",
+      "embedded_family": "lucide",
+      "embedded_subfamily": "Regular",
+      "postscript_name": "lucide",
+      "weight": 400,
+      "style": "normal",
+      "glyph_count": 17,
+      "mapped_codepoints": 16,
+      "license": "LUCIDE-LICENSE.txt",
+      "source_array": "MenuFonts::Icons",
+      "bytes": 6776,
+      "sha256": "7b07eec1fa9ebfbc45350670e3f00633665e07e7dfd4cd4d2ed0fcc623e6fefe"
+    },
+    "Inter-LICENSE.txt": {
+      "kind": "license",
+      "bytes": 4380,
+      "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+    },
+    "LUCIDE-LICENSE.txt": {
+      "kind": "license",
+      "bytes": 1978,
+      "sha256": "6e283b7327d3924a8a5341d5300f0b545d496e713a4b3312236b4b48175b357a"
+    },
+    "marble.hlsl": {
+      "kind": "shader_reference",
+      "matches_adapted_shader": true,
+      "bytes": 1996,
+      "sha256": "35aab6cc24adbc212daf716ddc0a987b410fa93f7c2157445930d316c3b4bbc3"
+    },
+    "marble.png": {
+      "kind": "image",
+      "width": 558,
+      "height": 50,
+      "mode": "RGBA",
+      "rgba_sha256": "a193f3f328bf083e3dfc0af8f5c8f317f2ff7293bde4dcaee752ada211346670",
+      "bytes": 16076,
+      "sha256": "0a9e3c8705c4ddf4858dec78283aef6f4808f9e2abc537bf0b93a253d8dc834b"
+    },
+    "marble-loop.png": {
+      "kind": "image",
+      "width": 2240,
+      "height": 832,
+      "mode": "RGBA",
+      "rgba_sha256": "43e7448c06a01dd1241ad439aff6756589d88e33ff19efedce96bb4591c3603a",
+      "bytes": 843861,
+      "sha256": "b16dc73cd8d8023d194aee7e8984f0ce5297d5ac13bdb170e9d76c5d960a03f4"
+    }
+  },
+  "font_families": {
+    "Inter": {
+      "name": "Inter",
+      "faces": [
+        {
+          "name": "Regular",
+          "weight": 400,
+          "style": "normal",
+          "file": "inter-regular.ttf"
+        },
+        {
+          "name": "Medium",
+          "weight": 500,
+          "style": "normal",
+          "file": "inter-medium.ttf"
+        },
+        {
+          "name": "SemiBold",
+          "weight": 600,
+          "style": "normal",
+          "file": "inter-semibold.ttf"
+        }
+      ]
+    },
+    "lucide": {
+      "name": "lucide",
+      "faces": [
+        {
+          "name": "Regular",
+          "weight": 400,
+          "style": "normal",
+          "file": "lucide.ttf"
+        }
+      ]
+    }
+  },
+  "icons": {
+    "home": {
+      "codepoint": 57592,
+      "unicode": "U+E0F8",
+      "glyph_name": "uniE0F8",
+      "glyph_id": 9
+    },
+    "aim": {
+      "codepoint": 57520,
+      "unicode": "U+E0B0",
+      "glyph_name": "uniE0B0",
+      "glyph_id": 4
+    },
+    "eye": {
+      "codepoint": 57534,
+      "unicode": "U+E0BE",
+      "glyph_name": "uniE0BE",
+      "glyph_id": 6
+    },
+    "zap": {
+      "codepoint": 57780,
+      "unicode": "U+E1B4",
+      "glyph_name": "uniE1B4",
+      "glyph_id": 16
+    },
+    "folder": {
+      "codepoint": 57564,
+      "unicode": "U+E0DC",
+      "glyph_name": "uniE0DC",
+      "glyph_id": 8
+    },
+    "gear": {
+      "codepoint": 57688,
+      "unicode": "U+E158",
+      "glyph_name": "uniE158",
+      "glyph_id": 14
+    },
+    "save": {
+      "codepoint": 57681,
+      "unicode": "U+E151",
+      "glyph_name": "uniE151",
+      "glyph_id": 13
+    },
+    "load": {
+      "codepoint": 57526,
+      "unicode": "U+E0B6",
+      "glyph_name": "uniE0B6",
+      "glyph_id": 5
+    },
+    "trash": {
+      "codepoint": 57742,
+      "unicode": "U+E18E",
+      "glyph_name": "uniE18E",
+      "glyph_id": 15
+    },
+    "refresh": {
+      "codepoint": 57673,
+      "unicode": "U+E149",
+      "glyph_name": "uniE149",
+      "glyph_id": 12
+    },
+    "open": {
+      "codepoint": 57927,
+      "unicode": "U+E247",
+      "glyph_name": "uniE247",
+      "glyph_id": 7
+    },
+    "power": {
+      "codepoint": 57668,
+      "unicode": "U+E144",
+      "glyph_name": "uniE144",
+      "glyph_id": 11
+    },
+    "keyboard": {
+      "codepoint": 57988,
+      "unicode": "U+E284",
+      "glyph_name": "uniE284",
+      "glyph_id": 10
+    },
+    "check": {
+      "codepoint": 57456,
+      "unicode": "U+E070",
+      "glyph_name": "uniE070",
+      "glyph_id": 1
+    },
+    "success": {
+      "codepoint": 57894,
+      "unicode": "U+E226",
+      "glyph_name": "uniE226",
+      "glyph_id": 3
+    },
+    "down": {
+      "codepoint": 57457,
+      "unicode": "U+E071",
+      "glyph_name": "uniE071",
+      "glyph_id": 2
+    }
+  },
+  "marble": {
+    "static": "marble.png",
+    "animation": "marble-loop.png",
+    "fallback": "marble.png",
+    "frame_count": 64,
+    "duration_seconds": 8,
+    "frames_per_second": 8.0,
+    "columns": 4,
+    "rows": 16,
+    "layout": "row-major",
+    "frame_index_base": 0,
+    "frame_width": 558,
+    "frame_height": 50,
+    "padding_pixels": 1,
+    "padding_mode": "edge extrusion",
+    "cell_width": 560,
+    "cell_height": 52,
+    "atlas_width": 2240,
+    "atlas_height": 832,
+    "image_rect_size": [
+      558,
+      50
+    ],
+    "image_rect_offset": "[1 + (i % 4) * 560, 1 + floor(i / 4) * 52]",
+    "frame_at_seconds": "floor((seconds % 8) * 8)",
+    "sampling": {
+      "filter": "bilinear",
+      "address_mode": "clamp",
+      "texel_centers": true,
+      "cpu_precision": "float64",
+      "output": "RGBA8 UNORM, rounded to nearest",
+      "tangent": [
+        0.914,
+        -0.407
+      ],
+      "normal": [
+        0.407,
+        0.914
+      ],
+      "note": "Same shader equations; nonzero phases are CPU samples, not captured GPU pixels."
+    },
+    "frames": [
+      {
+        "index": 0,
+        "time_seconds": 0.0,
+        "phase_radians": 0.0,
+        "rect": {
+          "x": 1,
+          "y": 1,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "a193f3f328bf083e3dfc0af8f5c8f317f2ff7293bde4dcaee752ada211346670"
+      },
+      {
+        "index": 1,
+        "time_seconds": 0.125,
+        "phase_radians": 0.09817477042468103,
+        "rect": {
+          "x": 561,
+          "y": 1,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "c69b338db98684ab467a1e7a53c6b9389f80d1e11d7f9a85300b82d83b3cddf4"
+      },
+      {
+        "index": 2,
+        "time_seconds": 0.25,
+        "phase_radians": 0.19634954084936207,
+        "rect": {
+          "x": 1121,
+          "y": 1,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "b46a849e13a5866327b06406fa1f98711f9964fc6e69eaae1ceefc23abfd1fc4"
+      },
+      {
+        "index": 3,
+        "time_seconds": 0.375,
+        "phase_radians": 0.2945243112740431,
+        "rect": {
+          "x": 1681,
+          "y": 1,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "115120c40400013e4fb3d18f3467eb3746ba9b86e430af7d39c035af9d8a990e"
+      },
+      {
+        "index": 4,
+        "time_seconds": 0.5,
+        "phase_radians": 0.39269908169872414,
+        "rect": {
+          "x": 1,
+          "y": 53,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "5d10a58f563dba7b6fdd23fa2b54f4e2eccd0639c83978a962567a80d517957d"
+      },
+      {
+        "index": 5,
+        "time_seconds": 0.625,
+        "phase_radians": 0.4908738521234052,
+        "rect": {
+          "x": 561,
+          "y": 53,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "2a173d28209ecbb24bc5a376dfd3f3ba3c0a3e5d495f206239e5f98835f89b7d"
+      },
+      {
+        "index": 6,
+        "time_seconds": 0.75,
+        "phase_radians": 0.5890486225480862,
+        "rect": {
+          "x": 1121,
+          "y": 53,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "bd27dccc2fba8b0b85c136a5c41f5f442b4afdc47e63d4af750f0872adb6385a"
+      },
+      {
+        "index": 7,
+        "time_seconds": 0.875,
+        "phase_radians": 0.6872233929727672,
+        "rect": {
+          "x": 1681,
+          "y": 53,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "4e97e606cd2e4cdf6ffed1e5733827a4abcb2040d12a8f5244b6360c4ac629ba"
+      },
+      {
+        "index": 8,
+        "time_seconds": 1.0,
+        "phase_radians": 0.7853981633974483,
+        "rect": {
+          "x": 1,
+          "y": 105,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "a840e47ce30eca604ee1f952b4b5a26fcad00d5e98e69bdaeaa899983d9d95c7"
+      },
+      {
+        "index": 9,
+        "time_seconds": 1.125,
+        "phase_radians": 0.8835729338221293,
+        "rect": {
+          "x": 561,
+          "y": 105,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "a903a7481e23146b2516ebf1c6c787d201498a43305e0902e49002cfd0356036"
+      },
+      {
+        "index": 10,
+        "time_seconds": 1.25,
+        "phase_radians": 0.9817477042468103,
+        "rect": {
+          "x": 1121,
+          "y": 105,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "1b69941e415594f04b77afca45ffb6d9bc223c3cc23d76a050224e76ecc45819"
+      },
+      {
+        "index": 11,
+        "time_seconds": 1.375,
+        "phase_radians": 1.0799224746714913,
+        "rect": {
+          "x": 1681,
+          "y": 105,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "4b84bce3fcd0255661ec88adb596ebcab9c6c3ed6f6fd5476944bf678883a63c"
+      },
+      {
+        "index": 12,
+        "time_seconds": 1.5,
+        "phase_radians": 1.1780972450961724,
+        "rect": {
+          "x": 1,
+          "y": 157,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "a495405e34b601f33f026d321cb12efa21730d5d7cf5cb80e004640b706a6116"
+      },
+      {
+        "index": 13,
+        "time_seconds": 1.625,
+        "phase_radians": 1.2762720155208536,
+        "rect": {
+          "x": 561,
+          "y": 157,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "b015e6c6d51b0e1283a44c864beddfbaf49fa180155559c4fce0a9fa16b49eda"
+      },
+      {
+        "index": 14,
+        "time_seconds": 1.75,
+        "phase_radians": 1.3744467859455345,
+        "rect": {
+          "x": 1121,
+          "y": 157,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "676689d895edb1b491bf4fd2b412199860f2258e25938b22683d1684fa00c46d"
+      },
+      {
+        "index": 15,
+        "time_seconds": 1.875,
+        "phase_radians": 1.4726215563702154,
+        "rect": {
+          "x": 1681,
+          "y": 157,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "4fce09b290b4d46a2cc86c5204745e04ec2375617a3990b6c0120b86528bb053"
+      },
+      {
+        "index": 16,
+        "time_seconds": 2.0,
+        "phase_radians": 1.5707963267948966,
+        "rect": {
+          "x": 1,
+          "y": 209,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "d1a257bc5be1f950822a7c6a7c209f5963e9eda4538eb52ba609f2aec6d790cd"
+      },
+      {
+        "index": 17,
+        "time_seconds": 2.125,
+        "phase_radians": 1.6689710972195777,
+        "rect": {
+          "x": 561,
+          "y": 209,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "8aaf8226b94dda375e53e3d00cfd46fdd720c77a64f3a38422c3e9d76a67b62f"
+      },
+      {
+        "index": 18,
+        "time_seconds": 2.25,
+        "phase_radians": 1.7671458676442586,
+        "rect": {
+          "x": 1121,
+          "y": 209,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "f0cf3b4af6d90d78e4827ace5fe8a35cdff6804c70ece08999a779f4cc60ac51"
+      },
+      {
+        "index": 19,
+        "time_seconds": 2.375,
+        "phase_radians": 1.8653206380689396,
+        "rect": {
+          "x": 1681,
+          "y": 209,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "2846a6e0c7805cc8555d26234cba5c37fdc4261d58a7621a8422c98c44bd314b"
+      },
+      {
+        "index": 20,
+        "time_seconds": 2.5,
+        "phase_radians": 1.9634954084936207,
+        "rect": {
+          "x": 1,
+          "y": 261,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "9c8fdfa6396093e6fb39b91a4de0e75157b2fbd828a02c17dc050028bd6693b6"
+      },
+      {
+        "index": 21,
+        "time_seconds": 2.625,
+        "phase_radians": 2.061670178918302,
+        "rect": {
+          "x": 561,
+          "y": 261,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "8613d752c6879904092bbfb2dc8306cce07224eb3b219457bd36d3b2695de87a"
+      },
+      {
+        "index": 22,
+        "time_seconds": 2.75,
+        "phase_radians": 2.1598449493429825,
+        "rect": {
+          "x": 1121,
+          "y": 261,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "42969536c9b87a43523be3d78bb71bd1096ffaab3c7a17741579538030f2eb14"
+      },
+      {
+        "index": 23,
+        "time_seconds": 2.875,
+        "phase_radians": 2.2580197197676637,
+        "rect": {
+          "x": 1681,
+          "y": 261,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "be7e85a7fb323689c90934652142033ff638941846f24adef36616b787f19e88"
+      },
+      {
+        "index": 24,
+        "time_seconds": 3.0,
+        "phase_radians": 2.356194490192345,
+        "rect": {
+          "x": 1,
+          "y": 313,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "0caee7cabd67359c05fc9224243b1822dd1ea366b51a2c34f38b9655c44e553f"
+      },
+      {
+        "index": 25,
+        "time_seconds": 3.125,
+        "phase_radians": 2.454369260617026,
+        "rect": {
+          "x": 561,
+          "y": 313,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "2bbe6af679b99de8827cf0faa33a5b517f60ee7fa201ffde80aa4c7bc0e86ba1"
+      },
+      {
+        "index": 26,
+        "time_seconds": 3.25,
+        "phase_radians": 2.552544031041707,
+        "rect": {
+          "x": 1121,
+          "y": 313,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "0773f395fa0014b043841519acd06b424233198bd6c0c7df17fc6a2b078b60ab"
+      },
+      {
+        "index": 27,
+        "time_seconds": 3.375,
+        "phase_radians": 2.650718801466388,
+        "rect": {
+          "x": 1681,
+          "y": 313,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "9fe0434e723125c7d1d7b2060eed3780627f7a2d80d15958a2ef850dab365498"
+      },
+      {
+        "index": 28,
+        "time_seconds": 3.5,
+        "phase_radians": 2.748893571891069,
+        "rect": {
+          "x": 1,
+          "y": 365,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "48914326b8ade560147dc97edb3d23961b8bf4ff1053a052c1aceabd29311291"
+      },
+      {
+        "index": 29,
+        "time_seconds": 3.625,
+        "phase_radians": 2.84706834231575,
+        "rect": {
+          "x": 561,
+          "y": 365,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "402db390f5046c739963fbdfa405c8edee10fc2d254d3abb974b566f2c5ee827"
+      },
+      {
+        "index": 30,
+        "time_seconds": 3.75,
+        "phase_radians": 2.945243112740431,
+        "rect": {
+          "x": 1121,
+          "y": 365,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "a5f4f4baf0db6d84895f74b560d8c9588db1fa710905738e88dd2784bc6d8631"
+      },
+      {
+        "index": 31,
+        "time_seconds": 3.875,
+        "phase_radians": 3.043417883165112,
+        "rect": {
+          "x": 1681,
+          "y": 365,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "5b5bdef78316a670208175433ff49550b53762fcd9ce5714e2a045bb29283e18"
+      },
+      {
+        "index": 32,
+        "time_seconds": 4.0,
+        "phase_radians": 3.141592653589793,
+        "rect": {
+          "x": 1,
+          "y": 417,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "d201c6907505e80c6d1a8bfd2294019d36d2d6667406933ed4f784233af86c49"
+      },
+      {
+        "index": 33,
+        "time_seconds": 4.125,
+        "phase_radians": 3.2397674240144743,
+        "rect": {
+          "x": 561,
+          "y": 417,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "cc7b3760a84ba2acb7861025e191e0654d743b1f853e682eec05694a0dfbf971"
+      },
+      {
+        "index": 34,
+        "time_seconds": 4.25,
+        "phase_radians": 3.3379421944391554,
+        "rect": {
+          "x": 1121,
+          "y": 417,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "a784936dbd307a0463391bdc2f3d6319ed0e0dffef11cf0ca52aae32ad5c81e4"
+      },
+      {
+        "index": 35,
+        "time_seconds": 4.375,
+        "phase_radians": 3.436116964863836,
+        "rect": {
+          "x": 1681,
+          "y": 417,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "02952d3b86ba2d63de541dacb29a38512755358508f8aeedb11ca24917e4a83a"
+      },
+      {
+        "index": 36,
+        "time_seconds": 4.5,
+        "phase_radians": 3.5342917352885173,
+        "rect": {
+          "x": 1,
+          "y": 469,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "d2fec6e3ae4a9409ba1ab62c2ed5afd2da8752cf4d38f12eaaf5e3612e2b5a1d"
+      },
+      {
+        "index": 37,
+        "time_seconds": 4.625,
+        "phase_radians": 3.6324665057131984,
+        "rect": {
+          "x": 561,
+          "y": 469,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "1c216996fe9124752725f8d977508939d0090fcceb2f48966b5dac6982ed8873"
+      },
+      {
+        "index": 38,
+        "time_seconds": 4.75,
+        "phase_radians": 3.730641276137879,
+        "rect": {
+          "x": 1121,
+          "y": 469,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "f0f9cbd87b24548e65cedd0768402f8d82a50a018b532e32c21ad741927067db"
+      },
+      {
+        "index": 39,
+        "time_seconds": 4.875,
+        "phase_radians": 3.8288160465625602,
+        "rect": {
+          "x": 1681,
+          "y": 469,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "105f2d2934653c0975c91903e4e46846f2dbb46549d9b22703de262b57f748bb"
+      },
+      {
+        "index": 40,
+        "time_seconds": 5.0,
+        "phase_radians": 3.9269908169872414,
+        "rect": {
+          "x": 1,
+          "y": 521,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "3858dcce64ef323ba2fc14b914ca12829fb790f08c6402d2f6e0461b143ef101"
+      },
+      {
+        "index": 41,
+        "time_seconds": 5.125,
+        "phase_radians": 4.025165587411922,
+        "rect": {
+          "x": 561,
+          "y": 521,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "e564bac6077b358e187a2c043ede38748ddc54753a687d456313407968d36de8"
+      },
+      {
+        "index": 42,
+        "time_seconds": 5.25,
+        "phase_radians": 4.123340357836604,
+        "rect": {
+          "x": 1121,
+          "y": 521,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "e49b73ac89d9b94595df8b25d425c49728b6796986d4e982b805a9c78e05b714"
+      },
+      {
+        "index": 43,
+        "time_seconds": 5.375,
+        "phase_radians": 4.221515128261284,
+        "rect": {
+          "x": 1681,
+          "y": 521,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "d36123c9466fc7909699e124e6274b12bdc8e5e3bcc4089a12a8783714d6d969"
+      },
+      {
+        "index": 44,
+        "time_seconds": 5.5,
+        "phase_radians": 4.319689898685965,
+        "rect": {
+          "x": 1,
+          "y": 573,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "3b73dfeba2c8cc1166d9191a8bc826435655ae842d8a4a5f3443641caeda6264"
+      },
+      {
+        "index": 45,
+        "time_seconds": 5.625,
+        "phase_radians": 4.417864669110647,
+        "rect": {
+          "x": 561,
+          "y": 573,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "cb25859c3a8ef7f8a0d5c918c4a875fb8a7320d6f87a04d4d63773289f292d3d"
+      },
+      {
+        "index": 46,
+        "time_seconds": 5.75,
+        "phase_radians": 4.516039439535327,
+        "rect": {
+          "x": 1121,
+          "y": 573,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "e4acf4d9315131a73fe278a64a2befc1ba896b445a2779555016650aad09b9a6"
+      },
+      {
+        "index": 47,
+        "time_seconds": 5.875,
+        "phase_radians": 4.614214209960009,
+        "rect": {
+          "x": 1681,
+          "y": 573,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "db007386e0b7240cee2e79aa14d76144be70fc12ee729a284beda20248d00a96"
+      },
+      {
+        "index": 48,
+        "time_seconds": 6.0,
+        "phase_radians": 4.71238898038469,
+        "rect": {
+          "x": 1,
+          "y": 625,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "d9c6d5a72b5adae86795b1cc9277bd5cdb09d1c718f85e0f63df6113cfde09a3"
+      },
+      {
+        "index": 49,
+        "time_seconds": 6.125,
+        "phase_radians": 4.81056375080937,
+        "rect": {
+          "x": 561,
+          "y": 625,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "1332a22b3c1dfea9d04c680b4cdca11230c121e968bbdc43aab382fa21f6df02"
+      },
+      {
+        "index": 50,
+        "time_seconds": 6.25,
+        "phase_radians": 4.908738521234052,
+        "rect": {
+          "x": 1121,
+          "y": 625,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "b72bd6b83b9f68e3c22a28e7e5f421cdb2270cd439b560e60620398e5de27d92"
+      },
+      {
+        "index": 51,
+        "time_seconds": 6.375,
+        "phase_radians": 5.006913291658733,
+        "rect": {
+          "x": 1681,
+          "y": 625,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "238d53d05c9d57278c2bdb11560bff79d731aebea4a252e6896e5ccb0679be82"
+      },
+      {
+        "index": 52,
+        "time_seconds": 6.5,
+        "phase_radians": 5.105088062083414,
+        "rect": {
+          "x": 1,
+          "y": 677,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "00b431753fecc73ee858eb426b1306910108e7e9db8dbf2ff2fd52f8b080ad4a"
+      },
+      {
+        "index": 53,
+        "time_seconds": 6.625,
+        "phase_radians": 5.203262832508095,
+        "rect": {
+          "x": 561,
+          "y": 677,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "3ac45a245e7ae80b8516ffc9a5fc51f75ad5c5b41b6fb86ed0ac00f3d711a30b"
+      },
+      {
+        "index": 54,
+        "time_seconds": 6.75,
+        "phase_radians": 5.301437602932776,
+        "rect": {
+          "x": 1121,
+          "y": 677,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "a96402cb787e8824a8a1df760865b220fc77a240342c1ca79f9cacd9e9ea49ed"
+      },
+      {
+        "index": 55,
+        "time_seconds": 6.875,
+        "phase_radians": 5.399612373357457,
+        "rect": {
+          "x": 1681,
+          "y": 677,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "7fded60c7bcf3e90359f31a561650d5bd2a5a0a82519dbf8d3e60d682426e862"
+      },
+      {
+        "index": 56,
+        "time_seconds": 7.0,
+        "phase_radians": 5.497787143782138,
+        "rect": {
+          "x": 1,
+          "y": 729,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "ec75f4bfe13ee0cb360ce2b6d7f91b01fd9383dbaf107a2fcd9ad534ecbfce87"
+      },
+      {
+        "index": 57,
+        "time_seconds": 7.125,
+        "phase_radians": 5.595961914206819,
+        "rect": {
+          "x": 561,
+          "y": 729,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "be57ca30b28d72793d8c79a432cf92232e5bd07263787bdb0ddb4cf6835963a5"
+      },
+      {
+        "index": 58,
+        "time_seconds": 7.25,
+        "phase_radians": 5.6941366846315,
+        "rect": {
+          "x": 1121,
+          "y": 729,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "b05aad6782b42aecd39a00d53ed6338184f0f3e9d71dea2c8ebb9d1f2e56ad9b"
+      },
+      {
+        "index": 59,
+        "time_seconds": 7.375,
+        "phase_radians": 5.792311455056181,
+        "rect": {
+          "x": 1681,
+          "y": 729,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "5f117fe29cbce4aee7f8eeb1564fc630186a6dae87b02f890fd203b71618b2cb"
+      },
+      {
+        "index": 60,
+        "time_seconds": 7.5,
+        "phase_radians": 5.890486225480862,
+        "rect": {
+          "x": 1,
+          "y": 781,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "7e470a4d53dfc54bbc4e570ae80eef745275ea79cbf29f853554083af32c3479"
+      },
+      {
+        "index": 61,
+        "time_seconds": 7.625,
+        "phase_radians": 5.988660995905543,
+        "rect": {
+          "x": 561,
+          "y": 781,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "bd7b1bb063d45c13f97b8237388bb68ff142d1edcc461d1095957b0f59fba7b0"
+      },
+      {
+        "index": 62,
+        "time_seconds": 7.75,
+        "phase_radians": 6.086835766330224,
+        "rect": {
+          "x": 1121,
+          "y": 781,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "2951c60e6bd6f0be92f0b2a0c1e8888ae237e5a299a0bf4934cc38ee3f0d7fa3"
+      },
+      {
+        "index": 63,
+        "time_seconds": 7.875,
+        "phase_radians": 6.1850105367549055,
+        "rect": {
+          "x": 1681,
+          "y": 781,
+          "width": 558,
+          "height": 50
+        },
+        "rgba_sha256": "9b65f657040e6a8e26561b20a29ff743450ddf1ee8043c2addf98dfb3dc19a12"
+      }
+    ]
+  },
+  "runtime": {
+    "image": "Load with getcustomasset into ImageLabel.Image; update ImageRectOffset for each frame.",
+    "font": "For each font_families face, replace file with assetId=getcustomasset(fontPath), JSONEncode the family, write the JSON, then call Font.new(getcustomasset(jsonPath), Enum.FontWeight[weightName], Enum.FontStyle.Normal).",
+    "font_weight_names": {
+      "400": "Regular",
+      "500": "Medium",
+      "600": "SemiBold"
+    },
+    "icon": "Use utf8.char(icons[name].codepoint) with the lucide font family; glyph IDs are metadata only."
+  },
+  "verification": {
+    "source_grayscale_sha256": "2b35bac62c97f9000c7e341ff3b1158879cae0f25949741f53549572e502ee96",
+    "source_matches_adapted_embedded_rgba": true,
+    "frame_zero_matches_original_rgba": true,
+    "full_turn_endpoint_matches_frame_zero": true,
+    "all_frame_rectangles_verified": true,
+    "all_frames_opaque": true,
+    "unique_frames": 64,
+    "quarter_turn_vs_zero": {
+      "changed_pixels": 17846,
+      "max_channel_difference": 91,
+      "mean_absolute_channel_difference": 4.23917563
+    },
+    "half_turn_vs_zero": {
+      "changed_pixels": 18659,
+      "max_channel_difference": 80,
+      "mean_absolute_channel_difference": 4.77795699
+    },
+    "last_frame_vs_zero": {
+      "changed_pixels": 6521,
+      "max_channel_difference": 17,
+      "mean_absolute_channel_difference": 0.439319
+    },
+    "consecutive_frame_mean_difference_range": [
+      0.36376344,
+      0.58354839
+    ],
+    "original_and_adapted_shader_match": true,
+    "png_roundtrips_verified": true
+  }
+}

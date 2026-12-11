@@ -1,6 +1,6 @@
 --[[
     ══════════════════════════════════════════════════════════════════════
-    POTASSIUM HUB — SAKURA ROSE × MD3 MASTER LOADER
+    POTASSIUM HUB — FLOATING MONOCHROME MASTER LOADER
     ══════════════════════════════════════════════════════════════════════
     Repository : https://github.com/goggi22/potassium-hub
     Author     : goggi22
@@ -10,7 +10,7 @@
       loadstring(game:HttpGet("https://raw.githubusercontent.com/goggi22/potassium-hub/main/loader.luau"))()
     
     Upgrades:
-      • Sakura Rose × Material Design 3 (MD3) Unified Design System
+      • Shared floating monochrome interface with local source overrides
       • Cache-Buster on all raw GitHub HttpGet requests (prevents stale client cache)
       • Dual Detection: Matches both game.PlaceId and game.GameId (Universe ID)
       • Unified Panic / Unload System: [End] key unloads any running suite immediately
@@ -25,7 +25,11 @@ local Players = game:GetService("Players")
 local PlaceId = game.PlaceId
 local GameId = game.GameId -- Universe ID
 
-local BaseURL = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/"
+local env = (type(getgenv) == "function" and getgenv()) or _G
+local BaseURL = env.PotassiumBaseURL or "https://raw.githubusercontent.com/goggi22/potassium-hub/main/"
+if env.PotassiumHub and type(env.PotassiumHub.Unload) == "function" then
+    pcall(env.PotassiumHub.Unload)
+end
 
 -- Cache-Buster Helper
 local function CacheBust(url)
@@ -133,7 +137,7 @@ local GameRegistry = {
     },
 }
 
--- Sakura Rose MD3 Notification Toast
+-- Monochrome loader notification
 local function ShowToast(titleText, subtitleText, iconText, duration)
     pcall(function()
         local guiParent = CoreGui
@@ -150,7 +154,7 @@ local function ShowToast(titleText, subtitleText, iconText, duration)
         local card = Instance.new("Frame")
         card.Size = UDim2.new(0, 316, 0, 64)
         card.Position = UDim2.new(1, 20, 1, -85)
-        card.BackgroundColor3 = Color3.fromRGB(36, 25, 31)
+        card.BackgroundColor3 = Color3.fromRGB(18, 20, 24)
         card.BackgroundTransparency = 0.04
         card.BorderSizePixel = 0
         card.Parent = sg
@@ -160,15 +164,15 @@ local function ShowToast(titleText, subtitleText, iconText, duration)
         corner.Parent = card
 
         local stroke = Instance.new("UIStroke")
-        stroke.Color = Color3.fromRGB(244, 167, 196)
-        stroke.Thickness = 1.2
-        stroke.Transparency = 0.35
+        stroke.Color = Color3.fromRGB(38, 40, 44)
+        stroke.Thickness = 1
+        stroke.Transparency = 0
         stroke.Parent = card
 
         local iconBg = Instance.new("Frame")
         iconBg.Size = UDim2.fromOffset(38, 38)
         iconBg.Position = UDim2.fromOffset(12, 13)
-        iconBg.BackgroundColor3 = Color3.fromRGB(108, 49, 76)
+        iconBg.BackgroundColor3 = Color3.fromRGB(29, 30, 34)
         iconBg.BorderSizePixel = 0
         iconBg.Parent = card
 
@@ -180,8 +184,8 @@ local function ShowToast(titleText, subtitleText, iconText, duration)
         icon.Size = UDim2.fromScale(1, 1)
         icon.BackgroundTransparency = 1
         icon.Font = Enum.Font.BuilderSansBold
-        icon.Text = iconText or "🌸"
-        icon.TextColor3 = Color3.fromRGB(252, 222, 234)
+        icon.Text = "K"
+        icon.TextColor3 = Color3.fromRGB(243, 245, 249)
         icon.TextSize = 19
         icon.Parent = iconBg
 
@@ -191,7 +195,7 @@ local function ShowToast(titleText, subtitleText, iconText, duration)
         title.BackgroundTransparency = 1
         title.Font = Enum.Font.BuilderSansBold
         title.Text = titleText
-        title.TextColor3 = Color3.fromRGB(246, 232, 238)
+        title.TextColor3 = Color3.fromRGB(243, 245, 249)
         title.TextSize = 13
         title.TextXAlignment = Enum.TextXAlignment.Left
         title.Parent = card
@@ -202,7 +206,7 @@ local function ShowToast(titleText, subtitleText, iconText, duration)
         sub.BackgroundTransparency = 1
         sub.Font = Enum.Font.BuilderSans
         sub.Text = subtitleText
-        sub.TextColor3 = Color3.fromRGB(205, 174, 187)
+        sub.TextColor3 = Color3.fromRGB(174, 175, 179)
         sub.TextSize = 11
         sub.TextXAlignment = Enum.TextXAlignment.Left
         sub.Parent = card
@@ -238,30 +242,45 @@ end
 
 -- Master Hub Controller
 local PotassiumHub = {
-    Version = "3.0.0",
-    Theme = "Sakura Rose MD3",
+    Version = "4.0.0",
+    Theme = "Potassium Monochrome",
     Registry = GameRegistry,
     ActiveSuite = nil,
     Connections = {},
 }
 
 function PotassiumHub.ExecuteRaw(relPath, label)
+    if PotassiumHub._Unloaded then return false end
+    local executingThread = coroutine.running()
+    PotassiumHub._ExecutingThread = executingThread
     local targetUrl = CacheBust(BaseURL .. relPath)
     local ok, content = pcall(function()
+        if env.PotassiumSources and env.PotassiumSources[relPath] then return env.PotassiumSources[relPath] end
         return game:HttpGet(targetUrl)
     end)
     if not ok or not content or #content == 0 then
+        PotassiumHub._ExecutingThread = nil
         ShowToast("Fetch Failed", "Could not retrieve " .. relPath, "❌", 4)
         return false
     end
 
     local loadOk, fn = pcall(loadstring, content)
     if not loadOk or not fn then
+        PotassiumHub._ExecutingThread = nil
         ShowToast("Compile Error", "Syntax error in " .. relPath, "❌", 4)
         return false
     end
 
+    if PotassiumHub._Unloaded then return false end
     local execOk, res = pcall(fn)
+    if PotassiumHub._ExecutingThread == executingThread then PotassiumHub._ExecutingThread = nil end
+    if PotassiumHub._Unloaded then
+        if type(res) == "table" then
+            local cleanup = res.Unload or res.Destroy
+            if type(cleanup) == "function" then pcall(cleanup, res) end
+        end
+        return false
+    end
     if not execOk then
         ShowToast("Runtime Error", tostring(res):sub(1, 35), "⚠️", 4)
         return false
@@ -272,16 +291,23 @@ function PotassiumHub.ExecuteRaw(relPath, label)
 end
 
 function PotassiumHub.Unload()
-    if PotassiumHub.ActiveSuite then
-        if typeof(PotassiumHub.ActiveSuite.Unload) == "function" then
-            pcall(PotassiumHub.ActiveSuite.Unload, PotassiumHub.ActiveSuite)
-        elseif typeof(PotassiumHub.ActiveSuite.Destroy) == "function" then
-            pcall(PotassiumHub.ActiveSuite.Destroy, PotassiumHub.ActiveSuite)
+    if PotassiumHub._Unloaded then return end
+    PotassiumHub._Unloaded = true
+    local currentThread = coroutine.running()
+    for _, thread in pairs({PotassiumHub._InitThread, PotassiumHub._ExecutingThread}) do
+        if thread ~= currentThread then pcall(task.cancel, thread) end
+    end
+    PotassiumHub._InitThread, PotassiumHub._ExecutingThread = nil, nil
+    local suite = PotassiumHub.ActiveSuite
+    PotassiumHub.ActiveSuite = nil
+    if suite then
+        if typeof(suite.Unload) == "function" then
+            pcall(suite.Unload, suite)
+        elseif typeof(suite.Destroy) == "function" then
+            pcall(suite.Destroy, suite)
         end
-        PotassiumHub.ActiveSuite = nil
     end
 
-    local env = (type(getgenv) == "function" and getgenv()) or _G
     if env._LiquidGlassUIInstance then
         pcall(function() env._LiquidGlassUIInstance:Destroy() end)
         env._LiquidGlassUIInstance = nil
@@ -325,6 +351,8 @@ function PotassiumHub.Unload()
 end
 
 function PotassiumHub.Init()
+    if PotassiumHub._Unloaded then return end
+    PotassiumHub._InitThread = coroutine.running()
     local panicConn = UserInputService.InputBegan:Connect(function(input, gpe)
         if gpe or UserInputService:GetFocusedTextBox() then return end
         if input.KeyCode == Enum.KeyCode.End then
@@ -333,11 +361,28 @@ function PotassiumHub.Init()
     end)
     table.insert(PotassiumHub.Connections, panicConn)
 
+    if not env.PotassiumUI then
+        local ok, result = pcall(function()
+            local source = game:HttpGet(CacheBust(BaseURL .. "src/ui/liquid_glass.luau"))
+            local chunk, message = loadstring(source, "PotassiumUI")
+            assert(chunk, message)
+            return chunk()
+        end)
+        if not ok then
+            ShowToast("Interface unavailable", tostring(result):sub(1, 80), "K", 4)
+            PotassiumHub.Unload()
+            return
+        end
+        env.PotassiumUI = result
+        env.LiquidGlass = result
+    end
+    if PotassiumHub._Unloaded then return end
+
     local matched = ResolveExperience()
     if matched then
         ShowToast(
             "Game Detected!",
-            matched.Icon .. " " .. matched.Name .. " · Sakura MD3",
+            matched.Name .. " / Potassium",
             "🌸",
             3.5
         )
@@ -346,16 +391,17 @@ function PotassiumHub.Init()
     else
         ShowToast(
             "Universal Mode",
-            "Place: " .. tostring(PlaceId) .. " · Loading Sakura Universal",
+            "Place: " .. tostring(PlaceId) .. " / Universal",
             "🌸",
             3.5
         )
         task.wait(0.35)
         PotassiumHub.ExecuteRaw("games/universal.luau", "Universal")
     end
+    PotassiumHub._InitThread = nil
 end
 
-getgenv().PotassiumHub = PotassiumHub
+env.PotassiumHub = PotassiumHub
 
 task.spawn(PotassiumHub.Init)
 

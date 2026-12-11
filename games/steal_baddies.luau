@@ -50,7 +50,6 @@ end
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local CoreGui = game:GetService("CoreGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -641,139 +640,35 @@ function StealBaddies:TeleportTo(pos)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- MATERIAL DESIGN 3 / LIQUID GLASS GUI CONSTRUCTION
+-- SHARED POTASSIUM UI
 -- ─────────────────────────────────────────────────────────────────────────────
 function StealBaddies:BuildInterface()
-    local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = "StealBaddiesMD3"
-    ScreenGui.ResetOnSpawn = false
-    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    ScreenGui.Parent = CoreGui
-    self.ScreenGui = ScreenGui
+    local LiquidGlass = getgenv().PotassiumUI
+    if not LiquidGlass then
+        local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+        url = url .. "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+        LiquidGlass = loadstring(game:HttpGet(url))()
+    end
 
-    -- Main Floating Window
-    local MainFrame = Instance.new("Frame")
-    MainFrame.Name = "MainFrame"
-    MainFrame.Size = UDim2.new(0, 620, 0, 480)
-    MainFrame.Position = UDim2.new(0.5, -310, 0.5, -240)
-    MainFrame.BackgroundColor3 = Theme.SurfaceDark
-    MainFrame.BackgroundTransparency = Theme.GlassAlpha
-    MainFrame.BorderSizePixel = 0
-    MainFrame.Active = true
-    MainFrame.Draggable = true
-    MainFrame.ClipsDescendants = true
-    MainFrame.Parent = ScreenGui
-    self.MainFrame = MainFrame
+    local hub = LiquidGlass.new({
+        Title = "JUMP TO STEAL BADDIES!",
+        Subtitle = "Potassium | RPC Suite",
+        Keybind = Enum.KeyCode.RightControl,
+        PanicKey = Enum.KeyCode.End,
+        Size = UDim2.fromOffset(620, 480)
+    })
+    self.Hub = hub
+    self.ScreenGui = hub.ScreenGui
+    self.MainFrame = hub.Main
+    self.PillButton = hub.MiniPill
 
-    local MainCorner = Instance.new("UICorner")
-    MainCorner.CornerRadius = UDim.new(0, 14)
-    MainCorner.Parent = MainFrame
-
-    local MainStroke = Instance.new("UIStroke")
-    MainStroke.Color = Theme.StrokeSubtle
-    MainStroke.Thickness = 1.2
-    MainStroke.Transparency = 0.35
-    MainStroke.Parent = MainFrame
-
-    -- Header / Title Bar
-    local Header = Instance.new("Frame")
-    Header.Name = "Header"
-    Header.Size = UDim2.new(1, 0, 0, 52)
-    Header.BackgroundColor3 = Theme.SurfaceElevated
-    Header.BackgroundTransparency = 0.25
-    Header.BorderSizePixel = 0
-    Header.Parent = MainFrame
-
-    local HeaderCorner = Instance.new("UICorner")
-    HeaderCorner.CornerRadius = UDim.new(0, 14)
-    HeaderCorner.Parent = Header
-
-    -- Header Glow Line
-    local GlowLine = Instance.new("Frame")
-    GlowLine.Name = "GlowLine"
-    GlowLine.Size = UDim2.new(1, 0, 0, 2)
-    GlowLine.Position = UDim2.new(0, 0, 1, -2)
-    GlowLine.BackgroundColor3 = Theme.Primary
-    GlowLine.BorderSizePixel = 0
-    GlowLine.Parent = Header
-
-    local TitleLabel = Instance.new("TextLabel")
-    TitleLabel.Name = "Title"
-    TitleLabel.Position = UDim2.new(0, 18, 0, 8)
-    TitleLabel.Size = UDim2.new(0, 320, 0, 22)
-    TitleLabel.BackgroundTransparency = 1
-    TitleLabel.Font = Enum.Font.GothamBold
-    TitleLabel.Text = "JUMP TO STEAL BADDIES!"
-    TitleLabel.TextColor3 = Theme.TextPrimary
-    TitleLabel.TextSize = 16
-    TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-    TitleLabel.Parent = Header
-
-    local SubtitleLabel = Instance.new("TextLabel")
-    SubtitleLabel.Name = "Subtitle"
-    SubtitleLabel.Position = UDim2.new(0, 18, 0, 28)
-    SubtitleLabel.Size = UDim2.new(0, 320, 0, 16)
-    SubtitleLabel.BackgroundTransparency = 1
-    SubtitleLabel.Font = Enum.Font.Gotham
-    SubtitleLabel.Text = "Potassium RPC Suite • Liquid Glass × MD3"
-    SubtitleLabel.TextColor3 = Theme.Primary
-    SubtitleLabel.TextSize = 11
-    SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-    SubtitleLabel.Parent = Header
-
-    -- Close / Hide Button
-    local CloseBtn = Instance.new("TextButton")
-    CloseBtn.Name = "CloseBtn"
-    CloseBtn.Size = UDim2.new(0, 32, 0, 32)
-    CloseBtn.Position = UDim2.new(1, -42, 0, 10)
-    CloseBtn.BackgroundColor3 = Theme.SurfaceCard
-    CloseBtn.BackgroundTransparency = 0.3
-    CloseBtn.Font = Enum.Font.GothamBold
-    CloseBtn.Text = "✕"
-    CloseBtn.TextColor3 = Theme.TextSecondary
-    CloseBtn.TextSize = 14
-    CloseBtn.Parent = Header
-
-    local CloseCorner = Instance.new("UICorner")
-    CloseCorner.CornerRadius = UDim.new(0, 8)
-    CloseCorner.Parent = CloseBtn
-
-    CloseBtn.MouseButton1Click:Connect(function()
-        MainFrame.Visible = false
-        self.PillButton.Visible = true
+    hub:OnUnload(function()
+        self.Hub = nil
+        self.ScreenGui = nil
+        self:Destroy()
     end)
 
-    -- Sidebar / Tab Selector
-    local TabBar = Instance.new("Frame")
-    TabBar.Name = "TabBar"
-    TabBar.Size = UDim2.new(0, 140, 1, -52)
-    TabBar.Position = UDim2.new(0, 0, 0, 52)
-    TabBar.BackgroundColor3 = Theme.SurfaceElevated
-    TabBar.BackgroundTransparency = 0.4
-    TabBar.BorderSizePixel = 0
-    TabBar.Parent = MainFrame
-
-    local TabList = Instance.new("UIListLayout")
-    TabList.Padding = UDim.new(0, 6)
-    TabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-    TabList.SortOrder = Enum.SortOrder.LayoutOrder
-    TabList.Parent = TabBar
-
-    local TabPadding = Instance.new("UIPadding")
-    TabPadding.PaddingTop = UDim.new(0, 12)
-    TabPadding.Parent = TabBar
-
-    -- Content Container
-    local ContentContainer = Instance.new("Frame")
-    ContentContainer.Name = "ContentContainer"
-    ContentContainer.Size = UDim2.new(1, -150, 1, -62)
-    ContentContainer.Position = UDim2.new(0, 145, 0, 57)
-    ContentContainer.BackgroundTransparency = 1
-    ContentContainer.Parent = MainFrame
-
-    -- Tab Pages Dictionary
-    local Pages = {}
-    local TabButtons = {}
+    local Tabs = {}
 
     local TabNames = {
         { Id = "Farm",     Icon = "⚡", Name = "Авто-Фарм" },
@@ -783,241 +678,27 @@ function StealBaddies:BuildInterface()
         { Id = "Teleport", Icon = "📍", Name = "Телепорты" },
     }
 
-    local function SwitchTab(targetId)
-        for id, page in pairs(Pages) do
-            page.Visible = (id == targetId)
-        end
-        for id, btn in pairs(TabButtons) do
-            local active = (id == targetId)
-            btn.BackgroundColor3 = active and Theme.Primary or Theme.SurfaceCard
-            btn.TextColor3 = active and Theme.SurfaceDark or Theme.TextSecondary
-            btn.Font = active and Enum.Font.GothamBold or Enum.Font.Gotham
-        end
+    for _, tabInfo in ipairs(TabNames) do
+        Tabs[tabInfo.Id] = hub:CreateTab(tabInfo.Name, tabInfo.Icon)
     end
 
-    for idx, tabInfo in ipairs(TabNames) do
-        -- Button
-        local btn = Instance.new("TextButton")
-        btn.Name = "Tab_" .. tabInfo.Id
-        btn.Size = UDim2.new(0, 122, 0, 36)
-        btn.BackgroundColor3 = Theme.SurfaceCard
-        btn.BackgroundTransparency = 0.25
-        btn.Font = Enum.Font.Gotham
-        btn.Text = tabInfo.Icon .. "  " .. tabInfo.Name
-        btn.TextColor3 = Theme.TextSecondary
-        btn.TextSize = 12
-        btn.LayoutOrder = idx
-        btn.Parent = TabBar
-
-        local btnCorner = Instance.new("UICorner")
-        btnCorner.CornerRadius = UDim.new(0, 8)
-        btnCorner.Parent = btn
-
-        btn.MouseButton1Click:Connect(function()
-            SwitchTab(tabInfo.Id)
-        end)
-
-        TabButtons[tabInfo.Id] = btn
-
-        -- Page Frame (Scrolling)
-        local page = Instance.new("ScrollingFrame")
-        page.Name = "Page_" .. tabInfo.Id
-        page.Size = UDim2.new(1, 0, 1, 0)
-        page.BackgroundTransparency = 1
-        page.BorderSizePixel = 0
-        page.ScrollBarThickness = 4
-        page.ScrollBarImageColor3 = Theme.StrokeSubtle
-        page.Visible = false
-        page.Parent = ContentContainer
-
-        local pageList = Instance.new("UIListLayout")
-        pageList.Padding = UDim.new(0, 8)
-        pageList.SortOrder = Enum.SortOrder.LayoutOrder
-        pageList.Parent = page
-
-        local pagePad = Instance.new("UIPadding")
-        pagePad.PaddingTop = UDim.new(0, 4)
-        pagePad.PaddingBottom = UDim.new(0, 12)
-        pagePad.PaddingLeft = UDim.new(0, 4)
-        pagePad.PaddingRight = UDim.new(0, 8)
-        pagePad.Parent = page
-
-        Pages[tabInfo.Id] = page
+    local function CreateToggle(tab, titleText, initialVal, onToggle)
+        return tab:AddToggle(titleText, initialVal, onToggle)
     end
 
-    -- UI Element Builders
-    local function CreateCard(parent, titleText, height)
-        local card = Instance.new("Frame")
-        card.Size = UDim2.new(1, 0, 0, height or 48)
-        card.BackgroundColor3 = Theme.SurfaceCard
-        card.BackgroundTransparency = Theme.CardAlpha
-        card.BorderSizePixel = 0
-        card.Parent = parent
-
-        local cCorner = Instance.new("UICorner")
-        cCorner.CornerRadius = UDim.new(0, 8)
-        cCorner.Parent = card
-
-        local cStroke = Instance.new("UIStroke")
-        cStroke.Color = Theme.StrokeSubtle
-        cStroke.Thickness = 1
-        cStroke.Transparency = 0.5
-        cStroke.Parent = card
-
-        if titleText then
-            local label = Instance.new("TextLabel")
-            label.Position = UDim2.new(0, 12, 0, 0)
-            label.Size = UDim2.new(1, -70, 1, 0)
-            label.BackgroundTransparency = 1
-            label.Font = Enum.Font.GothamMedium
-            label.Text = titleText
-            label.TextColor3 = Theme.TextPrimary
-            label.TextSize = 13
-            label.TextXAlignment = Enum.TextXAlignment.Left
-            label.Parent = card
-        end
-
-        return card
+    local function CreateButton(tab, text, _color, onClick)
+        return tab:AddButton(text, onClick)
     end
 
-    local function CreateToggle(parent, titleText, initialVal, onToggle)
-        local card = CreateCard(parent, titleText, 44)
-        
-        local toggleBtn = Instance.new("TextButton")
-        toggleBtn.Size = UDim2.new(0, 46, 0, 24)
-        toggleBtn.Position = UDim2.new(1, -56, 0.5, -12)
-        toggleBtn.BackgroundColor3 = initialVal and Theme.Primary or Theme.SurfaceInput
-        toggleBtn.Text = ""
-        toggleBtn.Parent = card
-
-        local tCorner = Instance.new("UICorner")
-        tCorner.CornerRadius = UDim.new(1, 0)
-        tCorner.Parent = toggleBtn
-
-        local pill = Instance.new("Frame")
-        pill.Size = UDim2.new(0, 18, 0, 18)
-        pill.Position = initialVal and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
-        pill.BackgroundColor3 = initialVal and Theme.SurfaceDark or Theme.TextSecondary
-        pill.BorderSizePixel = 0
-        pill.Parent = toggleBtn
-
-        local pCorner = Instance.new("UICorner")
-        pCorner.CornerRadius = UDim.new(1, 0)
-        pCorner.Parent = pill
-
-        local state = initialVal
-        toggleBtn.MouseButton1Click:Connect(function()
-            state = not state
-            toggleBtn.BackgroundColor3 = state and Theme.Primary or Theme.SurfaceInput
-            pill.Position = state and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
-            pill.BackgroundColor3 = state and Theme.SurfaceDark or Theme.TextSecondary
-            onToggle(state)
-        end)
-
-        return card
-    end
-
-    local function CreateButton(parent, text, color, onClick)
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 38)
-        btn.BackgroundColor3 = color or Theme.SurfaceCard
-        btn.BackgroundTransparency = 0.2
-        btn.Font = Enum.Font.GothamBold
-        btn.Text = text
-        btn.TextColor3 = (color == Theme.Primary) and Theme.SurfaceDark or Theme.TextPrimary
-        btn.TextSize = 13
-        btn.Parent = parent
-
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 8)
-        corner.Parent = btn
-
-        local stroke = Instance.new("UIStroke")
-        stroke.Color = Theme.StrokeSubtle
-        stroke.Thickness = 1
-        stroke.Transparency = 0.4
-        stroke.Parent = btn
-
-        btn.MouseButton1Click:Connect(onClick)
-        return btn
-    end
-
-    local function CreateSlider(parent, titleText, minVal, maxVal, currentVal, onSlide)
-        local card = CreateCard(parent, nil, 60)
-        
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, 12, 0, 8)
-        label.Size = UDim2.new(1, -80, 0, 18)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamMedium
-        label.Text = titleText
-        label.TextColor3 = Theme.TextPrimary
-        label.TextSize = 12
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Parent = card
-
-        local valLabel = Instance.new("TextLabel")
-        valLabel.Position = UDim2.new(1, -65, 0, 8)
-        valLabel.Size = UDim2.new(0, 55, 0, 18)
-        valLabel.BackgroundTransparency = 1
-        valLabel.Font = Enum.Font.GothamBold
-        valLabel.Text = tostring(currentVal)
-        valLabel.TextColor3 = Theme.Primary
-        valLabel.TextSize = 12
-        valLabel.TextXAlignment = Enum.TextXAlignment.Right
-        valLabel.Parent = card
-
-        local barBg = Instance.new("Frame")
-        barBg.Position = UDim2.new(0, 12, 0, 36)
-        barBg.Size = UDim2.new(1, -24, 0, 8)
-        barBg.BackgroundColor3 = Theme.SurfaceInput
-        barBg.BorderSizePixel = 0
-        barBg.Parent = card
-
-        local barCorner = Instance.new("UICorner")
-        barCorner.CornerRadius = UDim.new(1, 0)
-        barCorner.Parent = barBg
-
-        local fill = Instance.new("Frame")
-        local pct = math.clamp((currentVal - minVal) / (maxVal - minVal), 0, 1)
-        fill.Size = UDim2.new(pct, 0, 1, 0)
-        fill.BackgroundColor3 = Theme.Primary
-        fill.BorderSizePixel = 0
-        fill.Parent = barBg
-
-        local fillCorner = Instance.new("UICorner")
-        fillCorner.CornerRadius = UDim.new(1, 0)
-        fillCorner.Parent = fill
-
-        local dragging = false
-        barBg.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                dragging = true
-                local conn
-                conn = RunService.RenderStepped:Connect(function()
-                    if not dragging then conn:Disconnect() return end
-                    local mousePos = UserInputService:GetMouseLocation().X
-                    local rel = math.clamp((mousePos - barBg.AbsolutePosition.X) / barBg.AbsoluteSize.X, 0, 1)
-                    local calculated = math.floor(minVal + (maxVal - minVal) * rel)
-                    fill.Size = UDim2.new(rel, 0, 1, 0)
-                    valLabel.Text = tostring(calculated)
-                    onSlide(calculated)
-                end)
-                UserInputService.InputEnded:Connect(function(endInput)
-                    if endInput.UserInputType == Enum.UserInputType.MouseButton1 then
-                        dragging = false
-                    end
-                end)
-            end
-        end)
-
-        return card
+    local function CreateSlider(tab, titleText, minVal, maxVal, currentVal, onSlide)
+        return tab:AddSlider(titleText, minVal, maxVal, currentVal, onSlide, nil, { Step = 1 })
     end
 
     -- ─────────────────────────────────────────────────────────────────────────
     -- POPULATE TAB 1: AUTO FARM & HARVEST
     -- ─────────────────────────────────────────────────────────────────────────
-    local farmPage = Pages["Farm"]
+    local farmPage = Tabs["Farm"]
+    farmPage:AddSection("Auto Farm & Upgrades")
     CreateToggle(farmPage, "💰 Auto Collect Earnings (Сбор прибыли базы)", self.Config.AutoCollect, function(val)
         self.Config.AutoCollect = val
     end)
@@ -1030,6 +711,7 @@ function StealBaddies:BuildInterface()
     CreateToggle(farmPage, "🔄 Auto Rebirth (Авто-Перерождение)", self.Config.AutoRebirth, function(val)
         self.Config.AutoRebirth = val
     end)
+    farmPage:AddSection("Rewards & Earnings")
     CreateButton(farmPage, "🎁 Claim Daily & Group Rewards", Theme.Secondary, function()
         FireGameRemote("Claim Daily Reward")
         FireGameRemote("Claim Group Reward")
@@ -1042,7 +724,8 @@ function StealBaddies:BuildInterface()
     -- ─────────────────────────────────────────────────────────────────────────
     -- POPULATE TAB 2: AUTO STEAL BADDIES
     -- ─────────────────────────────────────────────────────────────────────────
-    local stealPage = Pages["Steal"]
+    local stealPage = Tabs["Steal"]
+    stealPage:AddSection("Baddies Harvester")
     CreateToggle(stealPage, "🥷 Auto Steal Baddies (Авто-Воровство)", self.Config.AutoSteal, function(val)
         self.Config.AutoSteal = val
     end)
@@ -1060,15 +743,7 @@ function StealBaddies:BuildInterface()
     end)
 
     -- Rarity Whitelist Section
-    local catHeader = Instance.new("TextLabel")
-    catHeader.Size = UDim2.new(1, 0, 0, 24)
-    catHeader.BackgroundTransparency = 1
-    catHeader.Font = Enum.Font.GothamBold
-    catHeader.Text = "Фильтр Редкостей для Воровства:"
-    catHeader.TextColor3 = Theme.TextPrimary
-    catHeader.TextSize = 12
-    catHeader.TextXAlignment = Enum.TextXAlignment.Left
-    catHeader.Parent = stealPage
+    stealPage:AddSection("Фильтр Редкостей для Воровства")
 
     for rarityName, isEnabled in pairs(self.Config.RarityWhitelist) do
         local cleanName = rarityName:gsub(" Lucky Block", "")
@@ -1080,7 +755,8 @@ function StealBaddies:BuildInterface()
     -- ─────────────────────────────────────────────────────────────────────────
     -- POPULATE TAB 3: MOVEMENT & BYPASSES
     -- ─────────────────────────────────────────────────────────────────────────
-    local movePage = Pages["Movement"]
+    local movePage = Tabs["Movement"]
+    movePage:AddSection("Flight & Physics")
     CreateToggle(movePage, "🛸 3D Fly (Полёт WASD + Space/Shift)", self.Config.Fly, function(val)
         self:SetFly(val)
     end)
@@ -1090,6 +766,7 @@ function StealBaddies:BuildInterface()
     CreateToggle(movePage, "👻 Noclip (Прохождение сквозь стены)", self.Config.Noclip, function(val)
         self.Config.Noclip = val
     end)
+    movePage:AddSection("Obby Bypasses")
     CreateToggle(movePage, "🛡️ Anti-Lasers (Иммунитет к лазерам)", self.Config.AntiLasers, function(val)
         self.Config.AntiLasers = val
         self:ApplyBypasses()
@@ -1101,6 +778,7 @@ function StealBaddies:BuildInterface()
     CreateToggle(movePage, "🕳️ Anti-Void Fall Saver (Защита от бездны)", self.Config.AntiVoid, function(val)
         self.Config.AntiVoid = val
     end)
+    movePage:AddSection("Speed & Jump")
     CreateToggle(movePage, "⚡ Custom WalkSpeed", self.Config.ModifySpeed, function(val)
         self.Config.ModifySpeed = val
     end)
@@ -1117,7 +795,8 @@ function StealBaddies:BuildInterface()
     -- ─────────────────────────────────────────────────────────────────────────
     -- POPULATE TAB 4: VISUALS & ESP
     -- ─────────────────────────────────────────────────────────────────────────
-    local visPage = Pages["Visuals"]
+    local visPage = Tabs["Visuals"]
+    visPage:AddSection("Baddies Radar")
     CreateToggle(visPage, "👁️ Baddies Highlight & Name ESP", self.Config.BaddiesESP, function(val)
         self.Config.BaddiesESP = val
         self:UpdateESP()
@@ -1129,56 +808,25 @@ function StealBaddies:BuildInterface()
     -- ─────────────────────────────────────────────────────────────────────────
     -- POPULATE TAB 5: TELEPORTS (OBBY TIERS)
     -- ─────────────────────────────────────────────────────────────────────────
-    local tpPage = Pages["Teleport"]
+    local tpPage = Tabs["Teleport"]
+    tpPage:AddSection("Obby Tiers & World Locations")
     for _, tp in ipairs(TeleportLocations) do
         CreateButton(tpPage, tp.Name, Theme.SurfaceCard, function()
             self:TeleportTo(tp.Pos)
         end)
     end
 
-    -- Floating Restore Pill Button (When minimized)
-    local Pill = Instance.new("TextButton")
-    Pill.Name = "StealBaddiesPill"
-    Pill.Size = UDim2.new(0, 160, 0, 36)
-    Pill.Position = UDim2.new(0.5, -80, 0, 14)
-    Pill.BackgroundColor3 = Theme.SurfaceElevated
-    Pill.BackgroundTransparency = 0.2
-    Pill.Font = Enum.Font.GothamBold
-    Pill.Text = "⚡ BADDIES SUITE"
-    Pill.TextColor3 = Theme.Primary
-    Pill.TextSize = 12
-    Pill.Visible = false
-    Pill.Parent = ScreenGui
-    self.PillButton = Pill
-
-    local PillCorner = Instance.new("UICorner")
-    PillCorner.CornerRadius = UDim.new(1, 0)
-    PillCorner.Parent = Pill
-
-    local PillStroke = Instance.new("UIStroke")
-    PillStroke.Color = Theme.StrokeActive
-    PillStroke.Thickness = 1.2
-    PillStroke.Transparency = 0.3
-    PillStroke.Parent = Pill
-
-    Pill.MouseButton1Click:Connect(function()
-        Pill.Visible = false
-        MainFrame.Visible = true
-    end)
-
-    -- Keyboard Toggle (V or RightShift)
+    -- Additional toggle key; RightControl and End are owned by the shared UI.
     local inputConn = UserInputService.InputBegan:Connect(function(input, gpe)
-        if gpe then return end
-        if input.KeyCode == Enum.KeyCode.End then self:Destroy() return end
-        if input.KeyCode == Enum.KeyCode.RightControl or input.KeyCode == Enum.KeyCode.V then
-            MainFrame.Visible = not MainFrame.Visible
-            Pill.Visible = not MainFrame.Visible
+        if gpe or UserInputService:GetFocusedTextBox() then return end
+        if input.KeyCode == Enum.KeyCode.V then
+            hub:SetVisible(not hub.Visible)
         end
     end)
     table.insert(self.Connections, inputConn)
 
     -- Set Default Tab
-    SwitchTab("Farm")
+    Tabs["Farm"]:Select()
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -1280,6 +928,8 @@ function StealBaddies:Init()
 end
 
 function StealBaddies:Destroy()
+    if self._Destroying then return end
+    self._Destroying = true
     for _, conn in ipairs(self.Connections) do
         pcall(function() conn:Disconnect() end)
     end
@@ -1295,13 +945,20 @@ function StealBaddies:Destroy()
     end
     self.ESPObjects = {}
 
-    if self.ScreenGui then
+    if self.Hub then
+        local hub = self.Hub
+        self.Hub = nil
+        hub:Unload()
+    elseif self.ScreenGui then
         self.ScreenGui:Destroy()
-        self.ScreenGui = nil
     end
+    self.ScreenGui = nil
+    self.MainFrame = nil
+    self.PillButton = nil
 
     getgenv().StealBaddiesInstance = nil
     print("[StealBaddies] Suite destroyed cleanly.")
+    self._Destroying = false
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────

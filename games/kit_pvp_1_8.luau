@@ -4,7 +4,7 @@
     ══════════════════════════════════════════════════════════════════════════════════
     Target Game : [⚔️] 1.8 KIT PVP (Roblox ID: 72393956865647)
     Platform    : Potassium Executor / Luau Environment
-    Design      : Liquid Glass × Material Design 3 (MD3) Acrylic GUI
+    Design      : Potassium shared floating interface
     Author      : PHANTOM END
 
     Reversed Engine Architecture:
@@ -24,12 +24,17 @@ if getgenv and getgenv()._KitPvPInstance then
     getgenv()._KitPvPInstance = nil
 end
 
+local LiquidGlass = getgenv and getgenv().PotassiumUI
+if not LiquidGlass then
+    local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+    url = url .. "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+    LiquidGlass = loadstring(game:HttpGet(url))()
+end
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
@@ -509,13 +514,13 @@ function KitPvP:StartLoops()
         end))
     end)
     table.insert(self.Connections, UserInputService.InputBegan:Connect(function(input, gpe)
-        if gpe then return end
-        if input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.Insert then
+        if gpe or UserInputService:GetFocusedTextBox() then return end
+        if input.KeyCode == Enum.KeyCode.Insert then
             self:ToggleUI()
         elseif input.KeyCode == Enum.KeyCode.F then
             self.Config.Fly = not self.Config.Fly
             if self.FlyToggleRef then
-                self.FlyToggleRef.Set(self.Config.Fly, true)
+                self.FlyToggleRef.Set(self.Config.Fly)
             end
         end
     end))
@@ -567,404 +572,101 @@ function KitPvP:BuildUI()
     MakeRounded(pvpBadge, 8)
     MakeStroke(pvpBadge, Theme.BorderSubtle, 0.85, 1)
     self.PvPAlertBadge = pvpBadge
-    local shadow = Instance.new("ImageLabel")
-    shadow.Name = "DropShadow"
-    shadow.AnchorPoint = Vector2.new(0.5, 0.5)
-    shadow.Position = UDim2.fromScale(0.5, 0.5)
-    shadow.Size = UDim2.fromOffset(680, 440)
-    shadow.BackgroundTransparency = 1
-    shadow.Image = "rbxassetid://6015897843"
-    shadow.ImageColor3 = Color3.fromRGB(16, 8, 12)
-    shadow.ImageTransparency = 0.32
-    shadow.ScaleType = Enum.ScaleType.Slice
-    shadow.SliceCenter = Rect.new(49, 49, 450, 450)
-    shadow.Parent = screenGui
-    self.Shadow = shadow
-    local main = Instance.new("Frame")
-    main.Name = "MainFrame"
-    main.AnchorPoint = Vector2.new(0.5, 0.5)
-    main.Position = UDim2.fromScale(0.5, 0.5)
-    main.Size = UDim2.fromOffset(620, 380)
-    main.BackgroundColor3 = Theme.Surface
-    main.BackgroundTransparency = Theme.SurfaceTrans
-    main.BorderSizePixel = 0
-    main.ClipsDescendants = true
-    main.Parent = screenGui
-    self.Main = main
-    MakeRounded(main, 16)
-    MakeStroke(main, Theme.RimLight, 0.78, 1.2)
-    local sheen = Instance.new("Frame")
-    sheen.Size = UDim2.new(1, 0, 0, 100)
-    sheen.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    sheen.BackgroundTransparency = 0.93
-    sheen.BorderSizePixel = 0
-    sheen.Parent = main
-    MakeRounded(sheen, 16)
-    local sheenGrad = Instance.new("UIGradient")
-    sheenGrad.Rotation = 90
-    sheenGrad.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.2),
-        NumberSequenceKeypoint.new(0.5, 0.85),
-        NumberSequenceKeypoint.new(1, 1)
+    local ui = LiquidGlass.new({
+        Title = "1.8 KIT PVP",
+        Subtitle = "Combat & Utility - v" .. self.Version,
+        Keybind = Enum.KeyCode.RightShift,
+        Size = UDim2.fromOffset(720, 490),
     })
-    sheenGrad.Parent = sheen
-    local dragging, dragStart, startPos
-    main.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = main.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
-            end)
-        end
+    self.UI = ui
+    self.Main = ui.Main
+    self.Shadow = ui.Shadow
+    ui:OnUnload(function()
+        if self.UI == ui then self.UI = nil end
+        self:Unload()
     end)
-    main.InputChanged:Connect(function(input)
-        if (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) and dragging then
-            local delta = input.Position - dragStart
-            local newPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-            main.Position = newPos
-            shadow.Position = newPos
-        end
-    end)
-    local header = Instance.new("Frame")
-    header.Size = UDim2.new(1, 0, 0, 50)
-    header.BackgroundTransparency = 1
-    header.Parent = main
-    local badge = Instance.new("Frame")
-    badge.Size = UDim2.fromOffset(28, 28)
-    badge.Position = UDim2.fromOffset(16, 11)
-    badge.BackgroundColor3 = Theme.Primary
-    badge.BackgroundTransparency = 0.15
-    badge.Parent = header
-    MakeRounded(badge, 8)
-    local badgeIcon = Instance.new("TextLabel")
-    badgeIcon.Size = UDim2.fromScale(1, 1)
-    badgeIcon.BackgroundTransparency = 1
-    badgeIcon.Text = "Sword"
-    badgeIcon.Font = Enum.Font.GothamBold
-    badgeIcon.TextSize = 14
-    badgeIcon.Parent = badge
-    local titleLabel = Instance.new("TextLabel")
-    titleLabel.Position = UDim2.fromOffset(52, 10)
-    titleLabel.Size = UDim2.new(0, 260, 0, 16)
-    titleLabel.BackgroundTransparency = 1
-    titleLabel.Text = "1.8 KIT PVP SUITE"
-    titleLabel.TextColor3 = Theme.OnSurface
-    titleLabel.Font = Enum.Font.GothamBold
-    titleLabel.TextSize = 13
-    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-    titleLabel.Parent = header
-    local subtitle = Instance.new("TextLabel")
-    subtitle.Position = UDim2.fromOffset(52, 26)
-    subtitle.Size = UDim2.new(0, 260, 0, 14)
-    subtitle.BackgroundTransparency = 1
-    subtitle.Text = "Potassium Engine - Liquid Glass - v" .. self.Version
-    subtitle.TextColor3 = Theme.OnSurfaceVariant
-    subtitle.Font = Enum.Font.Gotham
-    subtitle.TextSize = 11
-    subtitle.TextXAlignment = Enum.TextXAlignment.Left
-    subtitle.Parent = header
-    local closeBtn = Instance.new("TextButton")
-    closeBtn.Size = UDim2.fromOffset(26, 26)
-    closeBtn.Position = UDim2.new(1, -38, 0, 12)
-    closeBtn.BackgroundColor3 = Theme.SurfaceHigh
-    closeBtn.BackgroundTransparency = 0.5
-    closeBtn.Text = "X"
-    closeBtn.TextColor3 = Theme.OnSurfaceVariant
-    closeBtn.Font = Enum.Font.GothamMedium
-    closeBtn.TextSize = 11
-    closeBtn.AutoButtonColor = false
-    closeBtn.Parent = header
-    MakeRounded(closeBtn, 8)
-    MakeStroke(closeBtn, Theme.BorderSubtle, 0.85, 1)
-    closeBtn.MouseButton1Click:Connect(function() self:ToggleUI() end)
-    local div = Instance.new("Frame")
-    div.Size = UDim2.new(1, -32, 0, 1)
-    div.Position = UDim2.fromOffset(16, 50)
-    div.BackgroundColor3 = Theme.BorderSubtle
-    div.BackgroundTransparency = Theme.BorderSubtleTrans
-    div.BorderSizePixel = 0
-    div.Parent = main
-    local sidebar = Instance.new("Frame")
-    sidebar.Size = UDim2.new(0, 140, 1, -62)
-    sidebar.Position = UDim2.fromOffset(14, 56)
-    sidebar.BackgroundTransparency = 1
-    sidebar.Parent = main
-    local sidebarLayout = Instance.new("UIListLayout")
-    sidebarLayout.Padding = UDim.new(0, 6)
-    sidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    sidebarLayout.Parent = sidebar
-    local contentFrame = Instance.new("Frame")
-    contentFrame.Size = UDim2.new(1, -178, 1, -62)
-    contentFrame.Position = UDim2.fromOffset(164, 56)
-    contentFrame.BackgroundTransparency = 1
-    contentFrame.Parent = main
-    self.TabFrames = {}
-    self.TabButtons = {}
-    local tabDefs = {
-        { id = "Combat", name = "Combat", icon = "Sword" },
-        { id = "Movement", name = "Movement", icon = "Lightning" },
-        { id = "Visuals", name = "Visuals (ESP)", icon = "Eye" },
-        { id = "Utility", name = "Utility & Kits", icon = "Apple" },
+
+    local tabs = {
+        Combat = ui:CreateTab("Combat", "swords"),
+        Movement = ui:CreateTab("Movement", "move"),
+        Visuals = ui:CreateTab("Visuals (ESP)", "eye"),
+        Utility = ui:CreateTab("Utility & Kits", "apple"),
     }
-    for i, t in ipairs(tabDefs) do
-        local tabBtn = Instance.new("TextButton")
-        tabBtn.Size = UDim2.new(1, 0, 0, 34)
-        tabBtn.BackgroundColor3 = i == 1 and Theme.Primary or Theme.SurfaceHigh
-        tabBtn.BackgroundTransparency = i == 1 and 0.2 or 0.6
-        tabBtn.Text = "  " .. t.icon .. "  " .. t.name
-        tabBtn.TextColor3 = i == 1 and Theme.OnPrimary or Theme.OnSurfaceVariant
-        tabBtn.Font = Enum.Font.GothamMedium
-        tabBtn.TextSize = 11
-        tabBtn.TextXAlignment = Enum.TextXAlignment.Left
-        tabBtn.AutoButtonColor = false
-        tabBtn.Parent = sidebar
-        MakeRounded(tabBtn, 8)
-        MakeStroke(tabBtn, Theme.BorderSubtle, 0.88, 1)
-        local page = Instance.new("ScrollingFrame")
-        page.Size = UDim2.fromScale(1, 1)
-        page.BackgroundTransparency = 1
-        page.BorderSizePixel = 0
-        page.ScrollBarThickness = 4
-        page.ScrollBarImageColor3 = Theme.Primary
-        page.CanvasSize = UDim2.fromScale(0, 0)
-        page.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        page.Visible = (i == 1)
-        page.Parent = contentFrame
-        local pageLayout = Instance.new("UIListLayout")
-        pageLayout.Padding = UDim.new(0, 8)
-        pageLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        pageLayout.Parent = page
-        local pagePad = Instance.new("UIPadding")
-        pagePad.PaddingTop = UDim.new(0, 4)
-        pagePad.PaddingBottom = UDim.new(0, 10)
-        pagePad.PaddingRight = UDim.new(0, 8)
-        pagePad.Parent = page
-        self.TabFrames[t.id] = page
-        self.TabButtons[t.id] = tabBtn
-        tabBtn.MouseButton1Click:Connect(function()
-            for id, p in pairs(self.TabFrames) do p.Visible = (id == t.id) end
-            for id, b in pairs(self.TabButtons) do
-                local active = (id == t.id)
-                b.BackgroundColor3 = active and Theme.Primary or Theme.SurfaceHigh
-                b.BackgroundTransparency = active and 0.2 or 0.6
-                b.TextColor3 = active and Theme.OnPrimary or Theme.OnSurfaceVariant
-            end
-        end)
+    self.TabFrames = {}
+    for name, tab in pairs(tabs) do
+        self.TabFrames[name] = tab.Page
     end
-    self:PopulateCombatTab(self.TabFrames["Combat"])
-    self:PopulateMovementTab(self.TabFrames["Movement"])
-    self:PopulateVisualsTab(self.TabFrames["Visuals"])
-    self:PopulateUtilityTab(self.TabFrames["Utility"])
+    self:PopulateCombatTab(tabs.Combat)
+    self:PopulateMovementTab(tabs.Movement)
+    self:PopulateVisualsTab(tabs.Visuals)
+    self:PopulateUtilityTab(tabs.Utility)
+    tabs.Combat:Select()
 end
 
-function KitPvP:AddToggle(parent, labelText, defaultVal, callback)
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, 0, 0, 36)
-    frame.BackgroundColor3 = Theme.SurfaceContainer
-    frame.BackgroundTransparency = Theme.SurfaceContainerTrans
-    frame.BorderSizePixel = 0
-    frame.Parent = parent
-    MakeRounded(frame, 8)
-    MakeStroke(frame, Theme.BorderSubtle, 0.90, 1)
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -55, 1, 0)
-    label.Position = UDim2.fromOffset(12, 0)
-    label.BackgroundTransparency = 1
-    label.Text = labelText
-    label.TextColor3 = Theme.OnSurface
-    label.Font = Enum.Font.GothamMedium
-    label.TextSize = 12
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = frame
-    local switch = Instance.new("TextButton")
-    switch.Size = UDim2.fromOffset(40, 20)
-    switch.Position = UDim2.new(1, -48, 0.5, -10)
-    switch.BackgroundColor3 = defaultVal and Theme.Primary or Theme.SurfaceHigh
-    switch.BackgroundTransparency = defaultVal and 0.2 or 0.5
-    switch.Text = ""
-    switch.AutoButtonColor = false
-    switch.Parent = frame
-    MakeRounded(switch, 10)
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.fromOffset(16, 16)
-    knob.Position = defaultVal and UDim2.fromOffset(22, 2) or UDim2.fromOffset(2, 2)
-    knob.BackgroundColor3 = Theme.OnSurface
-    knob.BorderSizePixel = 0
-    knob.Parent = switch
-    MakeRounded(knob, 8)
-    local state = defaultVal
-    local function set(newState, skipCallback)
-        state = newState
-        TweenService:Create(switch, TweenInfo.new(0.2), { BackgroundColor3 = state and Theme.Primary or Theme.SurfaceHigh, BackgroundTransparency = state and 0.2 or 0.5 }):Play()
-        TweenService:Create(knob, TweenInfo.new(0.2), { Position = state and UDim2.fromOffset(22, 2) or UDim2.fromOffset(2, 2) }):Play()
-        if not skipCallback then callback(state) end
-    end
-    switch.MouseButton1Click:Connect(function() set(not state) end)
-    return { Set = set }
+function KitPvP:PopulateCombatTab(tab)
+    tab:AddSection("Aura & Aim")
+    tab:AddToggle("KillAura", self.Config.KillAura, function(v) self.Config.KillAura = v end, "KillAura")
+    tab:AddSlider("Aura Reach", 3.0, 12.0, self.Config.AuraRange, function(v) self.Config.AuraRange = v end, "AuraRange", { Step = 0.1, Suffix = " blocks" })
+    tab:AddSlider("Aura CPS", 4, 20, self.Config.AuraCPS, function(v) self.Config.AuraCPS = v end, "AuraCPS", { Step = 0.1, Suffix = " CPS" })
+    tab:AddToggle("Silent Aim", self.Config.SilentAim, function(v) self.Config.SilentAim = v end, "SilentAim")
+    tab:AddToggle("Snap Aim", self.Config.SnapAim, function(v) self.Config.SnapAim = v end, "SnapAim")
+
+    tab:AddSection("Reach & Attack Timing")
+    tab:AddToggle("Reach Expander", self.Config.Reach, function(v) self.Config.Reach = v CombatController.setReach(v and self.Config.CustomReach or OriginalReach) end, "Reach")
+    tab:AddSlider("Custom Reach", 3.0, 10.0, self.Config.CustomReach, function(v) self.Config.CustomReach = v if self.Config.Reach then CombatController.setReach(v) end end, "CustomReach", { Step = 0.1, Suffix = " blocks" })
+    tab:AddToggle("NoSlow / Sprint Keep", self.Config.NoSlow, function(v) self.Config.NoSlow = v self:ApplyNoSlowHook() end, "NoSlow")
+    tab:AddToggle("AutoClicker", self.Config.AutoClicker, function(v) self.Config.AutoClicker = v end, "AutoClicker")
+    tab:AddSlider("AutoClicker CPS", 6, 20, self.Config.AutoClickerCPS, function(v) self.Config.AutoClickerCPS = v end, "AutoClickerCPS", { Step = 0.1, Suffix = " CPS" })
 end
 
-function KitPvP:AddSlider(parent, labelText, minVal, maxVal, defaultVal, suffix, callback)
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, 0, 0, 48)
-    frame.BackgroundColor3 = Theme.SurfaceContainer
-    frame.BackgroundTransparency = Theme.SurfaceContainerTrans
-    frame.BorderSizePixel = 0
-    frame.Parent = parent
-    MakeRounded(frame, 8)
-    MakeStroke(frame, Theme.BorderSubtle, 0.90, 1)
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -70, 0, 22)
-    label.Position = UDim2.fromOffset(12, 4)
-    label.BackgroundTransparency = 1
-    label.Text = labelText
-    label.TextColor3 = Theme.OnSurface
-    label.Font = Enum.Font.GothamMedium
-    label.TextSize = 12
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = frame
-    local valLabel = Instance.new("TextLabel")
-    valLabel.Size = UDim2.fromOffset(60, 22)
-    valLabel.Position = UDim2.new(1, -68, 0, 4)
-    valLabel.BackgroundTransparency = 1
-    valLabel.Text = string.format("%.1f%s", defaultVal, suffix or "")
-    valLabel.TextColor3 = Theme.Primary
-    valLabel.Font = Enum.Font.GothamBold
-    valLabel.TextSize = 11
-    valLabel.TextXAlignment = Enum.TextXAlignment.Right
-    valLabel.Parent = frame
-    local sliderTrack = Instance.new("Frame")
-    sliderTrack.Size = UDim2.new(1, -24, 0, 5)
-    sliderTrack.Position = UDim2.fromOffset(12, 32)
-    sliderTrack.BackgroundColor3 = Theme.SurfaceHigh
-    sliderTrack.BorderSizePixel = 0
-    sliderTrack.Parent = frame
-    MakeRounded(sliderTrack, 3)
-    local percent = math.clamp((defaultVal - minVal) / (maxVal - minVal), 0, 1)
-    local sliderFill = Instance.new("Frame")
-    sliderFill.Size = UDim2.fromScale(percent, 1)
-    sliderFill.BackgroundColor3 = Theme.Primary
-    sliderFill.BorderSizePixel = 0
-    sliderFill.Parent = sliderTrack
-    MakeRounded(sliderFill, 3)
-    local sliding = false
-    local function updateFromInput(input)
-        local posX = math.clamp(input.Position.X - sliderTrack.AbsolutePosition.X, 0, sliderTrack.AbsoluteSize.X)
-        local frac = posX / sliderTrack.AbsoluteSize.X
-        local val = minVal + frac * (maxVal - minVal)
-        val = math.floor(val * 10) / 10
-        sliderFill.Size = UDim2.fromScale(frac, 1)
-        valLabel.Text = string.format("%.1f%s", val, suffix or "")
-        callback(val)
-    end
-    sliderTrack.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            sliding = true
-            updateFromInput(input)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            sliding = false
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            updateFromInput(input)
-        end
-    end)
+function KitPvP:PopulateMovementTab(tab)
+    tab:AddSection("Knockback")
+    tab:AddToggle("Anti-Knockback", self.Config.AntiKnockback, function(v) self.Config.AntiKnockback = v end, "AntiKnockback")
+    tab:AddSlider("Horizontal Knockback", 0, 100, self.Config.VelocityHorizontal, function(v) self.Config.VelocityHorizontal = v end, "VelocityHorizontal", { Step = 0.1, Suffix = "%" })
+    tab:AddSlider("Vertical Knockback", 0, 100, self.Config.VelocityVertical, function(v) self.Config.VelocityVertical = v end, "VelocityVertical", { Step = 0.1, Suffix = "%" })
+
+    tab:AddSection("Sprint, Speed & Flight")
+    tab:AddToggle("Auto Sprint", self.Config.AutoSprint, function(v) self.Config.AutoSprint = v end, "AutoSprint")
+    tab:AddToggle("Speed / Bhop Boost", self.Config.Speed, function(v) self.Config.Speed = v end, "Speed")
+    tab:AddSlider("Speed Multiplier", 1.0, 2.5, self.Config.SpeedMultiplier, function(v) self.Config.SpeedMultiplier = v end, "SpeedMultiplier", { Step = 0.1, Suffix = "x" })
+    self.FlyToggleRef = tab:AddToggle("3D Flight [Hotkey: F]", self.Config.Fly, function(v) self.Config.Fly = v end, "Fly")
+    tab:AddSlider("Flight Speed", 10, 80, self.Config.FlySpeed, function(v) self.Config.FlySpeed = v end, "FlySpeed", { Step = 0.1 })
 end
 
-function KitPvP:AddButton(parent, labelText, btnText, callback)
-    local frame = Instance.new("Frame")
-    frame.Size = UDim2.new(1, 0, 0, 36)
-    frame.BackgroundColor3 = Theme.SurfaceContainer
-    frame.BackgroundTransparency = Theme.SurfaceContainerTrans
-    frame.BorderSizePixel = 0
-    frame.Parent = parent
-    MakeRounded(frame, 8)
-    MakeStroke(frame, Theme.BorderSubtle, 0.90, 1)
-    local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -110, 1, 0)
-    label.Position = UDim2.fromOffset(12, 0)
-    label.BackgroundTransparency = 1
-    label.Text = labelText
-    label.TextColor3 = Theme.OnSurface
-    label.Font = Enum.Font.GothamMedium
-    label.TextSize = 12
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = frame
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.fromOffset(90, 24)
-    btn.Position = UDim2.new(1, -98, 0.5, -12)
-    btn.BackgroundColor3 = Theme.Primary
-    btn.BackgroundTransparency = 0.25
-    btn.TextColor3 = Theme.OnPrimary
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 11
-    btn.Text = btnText
-    btn.AutoButtonColor = false
-    btn.Parent = frame
-    MakeRounded(btn, 6)
-    btn.MouseButton1Click:Connect(callback)
-end
-
-function KitPvP:PopulateCombatTab(page)
-    self:AddToggle(page, "KillAura", self.Config.KillAura, function(v) self.Config.KillAura = v end)
-    self:AddSlider(page, "Aura Reach", 3.0, 12.0, self.Config.AuraRange, " blocks", function(v) self.Config.AuraRange = v end)
-    self:AddSlider(page, "Aura CPS", 4, 20, self.Config.AuraCPS, " CPS", function(v) self.Config.AuraCPS = v end)
-    self:AddToggle(page, "Silent Aim", self.Config.SilentAim, function(v) self.Config.SilentAim = v end)
-    self:AddToggle(page, "Snap Aim", self.Config.SnapAim, function(v) self.Config.SnapAim = v end)
-    self:AddToggle(page, "Reach Expander", self.Config.Reach, function(v) self.Config.Reach = v CombatController.setReach(v and self.Config.CustomReach or OriginalReach) end)
-    self:AddSlider(page, "Custom Reach", 3.0, 10.0, self.Config.CustomReach, " blocks", function(v) self.Config.CustomReach = v if self.Config.Reach then CombatController.setReach(v) end end)
-    self:AddToggle(page, "NoSlow / Sprint Keep", self.Config.NoSlow, function(v) self.Config.NoSlow = v self:ApplyNoSlowHook() end)
-    self:AddToggle(page, "AutoClicker", self.Config.AutoClicker, function(v) self.Config.AutoClicker = v end)
-    self:AddSlider(page, "AutoClicker CPS", 6, 20, self.Config.AutoClickerCPS, " CPS", function(v) self.Config.AutoClickerCPS = v end)
-end
-
-function KitPvP:PopulateMovementTab(page)
-    self:AddToggle(page, "Anti-Knockback", self.Config.AntiKnockback, function(v) self.Config.AntiKnockback = v end)
-    self:AddSlider(page, "Horizontal Knockback", 0, 100, self.Config.VelocityHorizontal, "%", function(v) self.Config.VelocityHorizontal = v end)
-    self:AddSlider(page, "Vertical Knockback", 0, 100, self.Config.VelocityVertical, "%", function(v) self.Config.VelocityVertical = v end)
-    self:AddToggle(page, "Auto Sprint", self.Config.AutoSprint, function(v) self.Config.AutoSprint = v end)
-    self:AddToggle(page, "Speed / Bhop Boost", self.Config.Speed, function(v) self.Config.Speed = v end)
-    self:AddSlider(page, "Speed Multiplier", 1.0, 2.5, self.Config.SpeedMultiplier, "x", function(v) self.Config.SpeedMultiplier = v end)
-    self.FlyToggleRef = self:AddToggle(page, "3D Flight [Hotkey: F]", self.Config.Fly, function(v) self.Config.Fly = v end)
-    self:AddSlider(page, "Flight Speed", 10, 80, self.Config.FlySpeed, "", function(v) self.Config.FlySpeed = v end)
-end
-
-function KitPvP:PopulateVisualsTab(page)
-    self:AddToggle(page, "Player 2D Boxes (ESP)", self.Config.ESPBoxes, function(v) self.Config.ESPBoxes = v end)
-    self:AddToggle(page, "Health Bars & HP (ESP)", self.Config.ESPHealth, function(v) self.Config.ESPHealth = v end)
-    self:AddToggle(page, "Name & Distance Tags", self.Config.ESPNames, function(v) self.Config.ESPNames = v end)
-    self:AddToggle(page, "Tracers", self.Config.ESPTracers, function(v) self.Config.ESPTracers = v end)
-    self:AddToggle(page, "Chams / Acrylic Glow", self.Config.Chams, function(v)
+function KitPvP:PopulateVisualsTab(tab)
+    tab:AddSection("Player ESP")
+    tab:AddToggle("Player 2D Boxes (ESP)", self.Config.ESPBoxes, function(v) self.Config.ESPBoxes = v end, "ESPBoxes")
+    tab:AddToggle("Health Bars & HP (ESP)", self.Config.ESPHealth, function(v) self.Config.ESPHealth = v end, "ESPHealth")
+    tab:AddToggle("Name & Distance Tags", self.Config.ESPNames, function(v) self.Config.ESPNames = v end, "ESPNames")
+    tab:AddToggle("Tracers", self.Config.ESPTracers, function(v) self.Config.ESPTracers = v end, "ESPTracers")
+    tab:AddSection("Highlights")
+    tab:AddToggle("Chams / Acrylic Glow", self.Config.Chams, function(v)
         self.Config.Chams = v
         if not v then
             for _, hl in pairs(self.Highlights) do pcall(function() hl:Destroy() end) end
             self.Highlights = {}
         end
-    end)
+    end, "Chams")
 end
 
-function KitPvP:PopulateUtilityTab(page)
-    self:AddToggle(page, "Auto Golden Apple / Pot", self.Config.AutoEat, function(v) self.Config.AutoEat = v end)
-    self:AddSlider(page, "AutoEat HP Threshold", 4, 18, self.Config.EatThreshold, " HP", function(v) self.Config.EatThreshold = v end)
-    self:AddButton(page, "Select Hotbar Slot 1 (Sword)", "Slot 1", function() InventoryController.selectSlot(1) end)
-    self:AddButton(page, "Select Hotbar Slot 2 (Apples/Pots)", "Slot 2", function() InventoryController.selectSlot(2) end)
-    self:AddButton(page, "Unload Script", "UNLOAD", function() self:Unload() end)
+function KitPvP:PopulateUtilityTab(tab)
+    tab:AddSection("Food & Hotbar")
+    tab:AddToggle("Auto Golden Apple / Pot", self.Config.AutoEat, function(v) self.Config.AutoEat = v end, "AutoEat")
+    tab:AddSlider("AutoEat HP Threshold", 4, 18, self.Config.EatThreshold, function(v) self.Config.EatThreshold = v end, "EatThreshold", { Step = 0.1, Suffix = " HP" })
+    tab:AddButton("Select Hotbar Slot 1 (Sword)", function() InventoryController.selectSlot(1) end)
+    tab:AddButton("Select Hotbar Slot 2 (Apples/Pots)", function() InventoryController.selectSlot(2) end)
+    tab:AddSection("Interface")
+    tab:AddLabel("Menu: [RightShift] or [Insert] | Flight: [F]")
+    tab:AddButton("Unload Script", function() self:Unload() end)
 end
 
 function KitPvP:ToggleUI()
-    if not self.Main then return end
-    self.Main.Visible = not self.Main.Visible
-    if self.Shadow then self.Shadow.Visible = self.Main.Visible end
+    if self.UI then self.UI:Toggle() end
 end
 
 function KitPvP:Unload()
+    if self._Unloaded then return end
+    self._Unloaded = true
     for _, conn in ipairs(self.Connections) do
         pcall(function() conn:Disconnect() end)
     end
@@ -976,6 +678,13 @@ function KitPvP:Unload()
     self.Highlights = {}
     for _, obj in pairs(self.ESPObjects) do self:DestroyESPObject(obj) end
     self.ESPObjects = {}
+    if self.UI then
+        local ui = self.UI
+        self.UI = nil
+        pcall(function() ui:Unload() end)
+    end
+    self.Main = nil
+    self.Shadow = nil
     if self.ScreenGui then
         pcall(function() self.ScreenGui:Destroy() end)
         self.ScreenGui = nil

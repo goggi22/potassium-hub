@@ -10,10 +10,16 @@ if _G.KhrushchyovkaHub then
     pcall(function() _G.KhrushchyovkaHub:Unload() end)
 end
 
+local LiquidGlass = getgenv and getgenv().PotassiumUI
+if not LiquidGlass then
+    local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+    url = url .. "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+    LiquidGlass = loadstring(game:HttpGet(url))()
+end
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoreGui = game:GetService("CoreGui")
@@ -483,359 +489,76 @@ table.insert(Hub.Connections, RunService.RenderStepped:Connect(function()
 end))
 
 local function buildUI()
-    if Hub.UI then Hub.UI:Destroy() end
-    local sg = Instance.new("ScreenGui")
-    sg.Name = "KhrushchyovkaHubUI"
-    sg.ResetOnSpawn = false
-    sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    local main = Instance.new("Frame")
-    main.Name = "MainWindow"
-    main.Size = UDim2.new(0, 530, 0, 420)
-    main.Position = UDim2.new(0.5, -265, 0.5, -210)
-    main.BackgroundColor3 = Color3.fromRGB(36, 25, 31)
-    main.BorderSizePixel = 0
-    main.ClipsDescendants = true
-    main.Parent = sg
-    local mainCorner = Instance.new("UICorner")
-    mainCorner.CornerRadius = UDim.new(0, 24)
-    mainCorner.Parent = main
-    local mainStroke = Instance.new("UIStroke")
-    mainStroke.Color = Color3.fromRGB(66, 47, 57)
-    mainStroke.Thickness = 1.5
-    mainStroke.Parent = main
-    local header = Instance.new("Frame")
-    header.Name = "Header"
-    header.Size = UDim2.new(1, 0, 0, 46)
-    header.BackgroundColor3 = Color3.fromRGB(45, 31, 38)
-    header.BorderSizePixel = 0
-    header.Parent = main
-    local headerCorner = Instance.new("UICorner")
-    headerCorner.CornerRadius = UDim.new(0, 24)
-    headerCorner.Parent = header
-    local headerFix = Instance.new("Frame")
-    headerFix.Size = UDim2.new(1, 0, 0, 10)
-    headerFix.Position = UDim2.new(0, 0, 1, -10)
-    headerFix.BackgroundColor3 = Color3.fromRGB(45, 31, 38)
-    headerFix.BorderSizePixel = 0
-    headerFix.Parent = header
-    local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(0, 260, 1, 0)
-    title.Position = UDim2.new(0, 16, 0, 0)
-    title.BackgroundTransparency = 1
-    title.Text = "KHRUSHCHYOVKA // HUB"
-    title.TextColor3 = Color3.fromRGB(255, 255, 255)
-    title.Font = Enum.Font.GothamBold
-    title.TextSize = 15
-    title.TextXAlignment = Enum.TextXAlignment.Left
-    title.Parent = header
-    local badge = Instance.new("TextLabel")
-    badge.Size = UDim2.new(0, 95, 0, 20)
-    badge.Position = UDim2.new(0, 205, 0.5, -10)
-    badge.BackgroundColor3 = Color3.fromRGB(244, 167, 196)
-    badge.BackgroundTransparency = 0.8
-    badge.Text = "PHANTOM v1.0"
-    badge.TextColor3 = Color3.fromRGB(252, 222, 234)
-    badge.Font = Enum.Font.GothamBold
-    badge.TextSize = 10
-    badge.Parent = header
-    local badgeCorner = Instance.new("UICorner")
-    badgeCorner.CornerRadius = UDim.new(0, 4)
-    badgeCorner.Parent = badge
-    local minBtn = Instance.new("TextButton")
-    minBtn.Size = UDim2.new(0, 30, 0, 30)
-    minBtn.Position = UDim2.new(1, -74, 0.5, -15)
-    minBtn.BackgroundColor3 = Color3.fromRGB(54, 38, 46)
-    minBtn.Text = "--"
-    minBtn.TextColor3 = Color3.fromRGB(205, 174, 187)
-    minBtn.Font = Enum.Font.GothamBold
-    minBtn.TextSize = 14
-    minBtn.Parent = header
-    local minCorner = Instance.new("UICorner")
-    minCorner.CornerRadius = UDim.new(0, 6)
-    minCorner.Parent = minBtn
-    local closeBtn = Instance.new("TextButton")
-    closeBtn.Size = UDim2.new(0, 30, 0, 30)
-    closeBtn.Position = UDim2.new(1, -38, 0.5, -15)
-    closeBtn.BackgroundColor3 = Color3.fromRGB(108, 49, 76)
-    closeBtn.Text = "X"
-    closeBtn.TextColor3 = Color3.fromRGB(242, 140, 155)
-    closeBtn.Font = Enum.Font.GothamBold
-    closeBtn.TextSize = 13
-    closeBtn.Parent = header
-    local closeCorner = Instance.new("UICorner")
-    closeCorner.CornerRadius = UDim.new(0, 6)
-    closeCorner.Parent = closeBtn
-    local dragging, dragStart, startPos
-    header.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = main.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
-            end)
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local delta = input.Position - dragStart
-            main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        end
-    end)
-    minBtn.MouseButton1Click:Connect(function()
-        Hub.IsMinimized = not Hub.IsMinimized
-        if Hub.IsMinimized then
-            TweenService:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(0, 530, 0, 46) }):Play()
-            minBtn.Text = "[]"
-        else
-            TweenService:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(0, 530, 0, 420) }):Play()
-            minBtn.Text = "--"
-        end
-    end)
-    closeBtn.MouseButton1Click:Connect(function()
+    local window = LiquidGlass.new({
+        Title = "KHRUSHCHYOVKA",
+        Subtitle = "Survival & Automation - v1.0",
+        Keybind = Enum.KeyCode.RightShift,
+        Size = UDim2.fromOffset(720, 490),
+    })
+    Hub.Window = window
+    Hub.UI = window.ScreenGui
+    window:OnUnload(function()
+        if Hub.Window == window then Hub.Window = nil end
         Hub:Unload()
     end)
-    local sidebar = Instance.new("Frame")
-    sidebar.Name = "Sidebar"
-    sidebar.Size = UDim2.new(0, 145, 1, -46)
-    sidebar.Position = UDim2.new(0, 0, 0, 46)
-    sidebar.BackgroundColor3 = Color3.fromRGB(45, 31, 38)
-    sidebar.BorderSizePixel = 0
-    sidebar.Parent = main
-    local sideList = Instance.new("UIListLayout")
-    sideList.SortOrder = Enum.SortOrder.LayoutOrder
-    sideList.Padding = UDim.new(0, 6)
-    sideList.Parent = sidebar
-    local sidePad = Instance.new("UIPadding")
-    sidePad.PaddingTop = UDim.new(0, 12)
-    sidePad.PaddingLeft = UDim.new(0, 10)
-    sidePad.PaddingRight = UDim.new(0, 10)
-    sidePad.Parent = sidebar
-    local contentArea = Instance.new("Frame")
-    contentArea.Name = "ContentArea"
-    contentArea.Size = UDim2.new(1, -155, 1, -56)
-    contentArea.Position = UDim2.new(0, 150, 0, 51)
-    contentArea.BackgroundTransparency = 1
-    contentArea.Parent = main
-    local tabs = {}
-    local tabButtons = {}
-    local function switchTab(name)
-        Hub.ActiveTab = name
-        for tName, page in pairs(tabs) do
-            page.Visible = (tName == name)
-        end
-        for tName, btn in pairs(tabButtons) do
-            if tName == name then
-                btn.BackgroundColor3 = Color3.fromRGB(244, 167, 196)
-                btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-            else
-                btn.BackgroundColor3 = Color3.fromRGB(54, 38, 46)
-                btn.TextColor3 = Color3.fromRGB(205, 174, 187)
-            end
-        end
-    end
-    local tabDefs = {
-        { Id = "Visuals", Label = "Visuals & ESP" },
-        { Id = "Movement", Label = "Movement" },
-        { Id = "Survival", Label = "Survival" }
+
+    local tabs = {
+        Visuals = window:CreateTab("Visuals & ESP", "eye"),
+        Movement = window:CreateTab("Movement", "move"),
+        Survival = window:CreateTab("Survival", "shield"),
     }
-    for order, def in ipairs(tabDefs) do
-        local btn = Instance.new("TextButton")
-        btn.Name = "Tab_" .. def.Id
-        btn.Size = UDim2.new(1, 0, 0, 36)
-        btn.BackgroundColor3 = Color3.fromRGB(54, 38, 46)
-        btn.Text = def.Label
-        btn.TextColor3 = Color3.fromRGB(205, 174, 187)
-        btn.Font = Enum.Font.GothamMedium
-        btn.TextSize = 12
-        btn.LayoutOrder = order
-        btn.Parent = sidebar
-        local bCorner = Instance.new("UICorner")
-        bCorner.CornerRadius = UDim.new(0, 6)
-        bCorner.Parent = btn
-        tabButtons[def.Id] = btn
-        local page = Instance.new("ScrollingFrame")
-        page.Name = "Page_" .. def.Id
-        page.Size = UDim2.new(1, 0, 1, 0)
-        page.BackgroundTransparency = 1
-        page.BorderSizePixel = 0
-        page.ScrollBarThickness = 3
-        page.ScrollBarImageColor3 = Color3.fromRGB(132, 98, 113)
-        page.Visible = (order == 1)
-        page.Parent = contentArea
-        local pageList = Instance.new("UIListLayout")
-        pageList.SortOrder = Enum.SortOrder.LayoutOrder
-        pageList.Padding = UDim.new(0, 8)
-        pageList.Parent = page
-        local pagePad = Instance.new("UIPadding")
-        pagePad.PaddingTop = UDim.new(0, 4)
-        pagePad.PaddingRight = UDim.new(0, 8)
-        pagePad.Parent = page
-        tabs[def.Id] = page
-        btn.MouseButton1Click:Connect(function()
-            switchTab(def.Id)
-        end)
+    tabs.Visuals:AddSection("Monsters & Map ESP")
+    tabs.Visuals:AddToggle("Monster & Statue ESP", Config.Visuals.MonsterESP, function(v) Config.Visuals.MonsterESP = v end, "Visuals.MonsterESP", { Description = "Highlights active Walkers, Janitor, Neighbor, and Pioneer." })
+    tabs.Visuals:AddToggle("Items & Keys ESP", Config.Visuals.ItemESP, function(v) Config.Visuals.ItemESP = v end, "Visuals.ItemESP", { Description = "Highlights all keys, tools, batteries, and collectibles." })
+    tabs.Visuals:AddToggle("Doors ESP", Config.Visuals.DoorESP, function(v) Config.Visuals.DoorESP = v end, "Visuals.DoorESP", { Description = "Shows all room doors, door numbers, and locked states." })
+    tabs.Visuals:AddToggle("Loot Containers ESP", Config.Visuals.LootESP, function(v) Config.Visuals.LootESP = v end, "Visuals.LootESP", { Description = "Highlights drawers, cabinets, mailboxes, and safes." })
+    tabs.Visuals:AddToggle("Hiding Spots ESP", Config.Visuals.HidingESP, function(v) Config.Visuals.HidingESP = v end, "Visuals.HidingESP", { Description = "Highlights wardrobes, under-beds, and tables." })
+    tabs.Visuals:AddSection("Lighting")
+    tabs.Visuals:AddToggle("Fullbright & Clear Fog", Config.Visuals.Fullbright, function(v) Config.Visuals.Fullbright = v applyFullbright(v) end, "Visuals.Fullbright", { Description = "Crystal clear illumination in the dark Soviet apartments." })
+
+    tabs.Movement:AddSection("Stamina & Speed")
+    tabs.Movement:AddToggle("Infinite Stamina", Config.Movement.InfiniteStamina, function(v) Config.Movement.InfiniteStamina = v end, "Movement.InfiniteStamina", { Description = "Adrenaline lock bypasses stamina drain completely." })
+    tabs.Movement:AddSlider("Sprint Speed Multiplier", 1.0, 3.0, Config.Movement.SpeedMultiplier, function(v) Config.Movement.SpeedMultiplier = v end, "Movement.SpeedMultiplier", { Step = 0.1, Suffix = "x" })
+    tabs.Movement:AddSection("Collision & Debuffs")
+    tabs.Movement:AddToggle("Door Noclip", Config.Movement.DoorNoclip, function(v) Config.Movement.DoorNoclip = v end, "Movement.DoorNoclip", { Description = "Walk through all closed and locked doors naturally." })
+    tabs.Movement:AddToggle("Player Noclip", Config.Movement.Noclip, function(v) Config.Movement.Noclip = v end, "Movement.Noclip", { Description = "Pass through any wall, obstacle, or barricade." })
+    tabs.Movement:AddToggle("Anti-Stun / Anti-Lock", Config.Movement.AntiStun, function(v) Config.Movement.AntiStun = v end, "Movement.AntiStun", { Description = "Prevents movement locks, stuns, and slow debuffs." })
+
+    tabs.Survival:AddSection("Rush & Pioneer")
+    tabs.Survival:AddToggle("Rush Warning & Siren", Config.Survival.RushWarning, function(v) Config.Survival.RushWarning = v end, "Survival.RushWarning", { Description = "On-screen alert banner with timer whenever Rush triggers." })
+    tabs.Survival:AddToggle("Pioneer Auto-Freeze", Config.Survival.PioneerFreeze, function(v) Config.Survival.PioneerFreeze = v end, "Survival.PioneerFreeze", { Description = "Spoofs sight rays so the Pioneer statue NEVER moves." })
+    tabs.Survival:AddToggle("Auto-Hide on Rush", Config.Survival.AutoHideOnRush, function(v) Config.Survival.AutoHideOnRush = v end, "Survival.AutoHideOnRush", { Description = "Automatically enters nearest wardrobe when Rush is near." })
+    tabs.Survival:AddSection("Interaction & Items")
+    tabs.Survival:AddToggle("Instant Proximity Prompts", Config.Survival.InstantPrompts, function(v) Config.Survival.InstantPrompts = v end, "Survival.InstantPrompts", { Description = "Removes hold time on all doors, items, and drawers." })
+    tabs.Survival:AddToggle("Auto-Grab Nearby Items", Config.Survival.AutoGrabItems, function(v) Config.Survival.AutoGrabItems = v end, "Survival.AutoGrabItems", { Description = "Automatically grabs nearby keys and supplies." })
+    tabs.Survival:AddToggle("Auto-Solve Minigames", Config.Survival.AutoSolveMinigames, function(v) Config.Survival.AutoSolveMinigames = v end, "Survival.AutoSolveMinigames", { Description = "Instantly completes keypads, lockpicks, and fuse boxes." })
+    tabs.Survival:AddSection("Interface")
+    tabs.Survival:AddLabel("Menu: [RightShift] or [Insert]")
+    tabs.Survival:AddButton("Unload Suite", function() Hub:Unload() end)
+
+    for name, tab in pairs(tabs) do
+        table.insert(Hub.Connections, tab.Page:GetPropertyChangedSignal("Visible"):Connect(function()
+            if tab.Page.Visible then Hub.ActiveTab = name end
+        end))
     end
-    local function addToggle(page, labelText, descText, initialValue, callback)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, 0, 0, 50)
-        frame.BackgroundColor3 = Color3.fromRGB(45, 31, 38)
-        frame.BorderSizePixel = 0
-        frame.Parent = page
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 8)
-        corner.Parent = frame
-        local titleL = Instance.new("TextLabel")
-        titleL.Size = UDim2.new(1, -70, 0, 22)
-        titleL.Position = UDim2.new(0, 12, 0, 6)
-        titleL.BackgroundTransparency = 1
-        titleL.Text = labelText
-        titleL.TextColor3 = Color3.fromRGB(246, 232, 238)
-        titleL.Font = Enum.Font.GothamBold
-        titleL.TextSize = 13
-        titleL.TextXAlignment = Enum.TextXAlignment.Left
-        titleL.Parent = frame
-        local descL = Instance.new("TextLabel")
-        descL.Size = UDim2.new(1, -70, 0, 16)
-        descL.Position = UDim2.new(0, 12, 0, 28)
-        descL.BackgroundTransparency = 1
-        descL.Text = descText
-        descL.TextColor3 = Color3.fromRGB(205, 174, 187)
-        descL.Font = Enum.Font.Gotham
-        descL.TextSize = 11
-        descL.TextXAlignment = Enum.TextXAlignment.Left
-        descL.Parent = frame
-        local switchBtn = Instance.new("TextButton")
-        switchBtn.Size = UDim2.new(0, 44, 0, 24)
-        switchBtn.Position = UDim2.new(1, -54, 0.5, -12)
-        switchBtn.BackgroundColor3 = initialValue and Color3.fromRGB(244, 167, 196) or Color3.fromRGB(66, 47, 57)
-        switchBtn.Text = ""
-        switchBtn.Parent = frame
-        local switchCorner = Instance.new("UICorner")
-        switchCorner.CornerRadius = UDim.new(1, 0)
-        switchCorner.Parent = switchBtn
-        local dot = Instance.new("Frame")
-        dot.Size = UDim2.new(0, 18, 0, 18)
-        dot.Position = initialValue and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
-        dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        dot.BorderSizePixel = 0
-        dot.Parent = switchBtn
-        local dotCorner = Instance.new("UICorner")
-        dotCorner.CornerRadius = UDim.new(1, 0)
-        dotCorner.Parent = dot
-        local state = initialValue
-        switchBtn.MouseButton1Click:Connect(function()
-            state = not state
-            callback(state)
-            TweenService:Create(switchBtn, TweenInfo.new(0.2), { BackgroundColor3 = state and Color3.fromRGB(244, 167, 196) or Color3.fromRGB(66, 47, 57) }):Play()
-            TweenService:Create(dot, TweenInfo.new(0.2), { Position = state and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9) }):Play()
-        end)
+    local function updateVisibility()
+        Hub.Visible = window.Main.Visible
+        Hub.IsMinimized = window.MiniPill.Visible
     end
-    local function addSlider(page, labelText, minVal, maxVal, initialVal, step, callback)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, 0, 0, 58)
-        frame.BackgroundColor3 = Color3.fromRGB(45, 31, 38)
-        frame.BorderSizePixel = 0
-        frame.Parent = page
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 8)
-        corner.Parent = frame
-        local titleL = Instance.new("TextLabel")
-        titleL.Size = UDim2.new(1, -80, 0, 20)
-        titleL.Position = UDim2.new(0, 12, 0, 8)
-        titleL.BackgroundTransparency = 1
-        titleL.Text = labelText
-        titleL.TextColor3 = Color3.fromRGB(246, 232, 238)
-        titleL.Font = Enum.Font.GothamBold
-        titleL.TextSize = 13
-        titleL.TextXAlignment = Enum.TextXAlignment.Left
-        titleL.Parent = frame
-        local valL = Instance.new("TextLabel")
-        valL.Size = UDim2.new(0, 60, 0, 20)
-        valL.Position = UDim2.new(1, -72, 0, 8)
-        valL.BackgroundTransparency = 1
-        valL.Text = string.format("%.1fx", initialVal)
-        valL.TextColor3 = Color3.fromRGB(244, 167, 196)
-        valL.Font = Enum.Font.GothamBold
-        valL.TextSize = 13
-        valL.TextXAlignment = Enum.TextXAlignment.Right
-        valL.Parent = frame
-        local barBg = Instance.new("Frame")
-        barBg.Size = UDim2.new(1, -24, 0, 6)
-        barBg.Position = UDim2.new(0, 12, 0, 38)
-        barBg.BackgroundColor3 = Color3.fromRGB(66, 47, 57)
-        barBg.BorderSizePixel = 0
-        barBg.Parent = frame
-        local barCorner = Instance.new("UICorner")
-        barCorner.CornerRadius = UDim.new(1, 0)
-        barCorner.Parent = barBg
-        local fillRatio = math.clamp((initialVal - minVal) / (maxVal - minVal), 0, 1)
-        local barFill = Instance.new("Frame")
-        barFill.Size = UDim2.new(fillRatio, 0, 1, 0)
-        barFill.BackgroundColor3 = Color3.fromRGB(244, 167, 196)
-        barFill.BorderSizePixel = 0
-        barFill.Parent = barBg
-        local fillCorner = Instance.new("UICorner")
-        fillCorner.CornerRadius = UDim.new(1, 0)
-        fillCorner.Parent = barFill
-        local activeDrag = false
-        local function updateSlider(xPos)
-            local relX = math.clamp((xPos - barBg.AbsolutePosition.X) / barBg.AbsoluteSize.X, 0, 1)
-            local rawVal = minVal + (maxVal - minVal) * relX
-            local snapped = math.floor(rawVal / step + 0.5) * step
-            barFill.Size = UDim2.new(relX, 0, 1, 0)
-            valL.Text = string.format("%.1fx", snapped)
-            callback(snapped)
-        end
-        barBg.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                activeDrag = true
-                updateSlider(input.Position.X)
-            end
-        end)
-        UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                activeDrag = false
-            end
-        end)
-        UserInputService.InputChanged:Connect(function(input)
-            if activeDrag and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                updateSlider(input.Position.X)
-            end
-        end)
-    end
-    addToggle(tabs.Visuals, "Monster & Statue ESP", "Highlights active Walkers, Janitor, Neighbor, and Pioneer.", Config.Visuals.MonsterESP, function(v) Config.Visuals.MonsterESP = v end)
-    addToggle(tabs.Visuals, "Items & Keys ESP", "Highlights all keys, tools, batteries, and collectibles.", Config.Visuals.ItemESP, function(v) Config.Visuals.ItemESP = v end)
-    addToggle(tabs.Visuals, "Doors ESP", "Shows all room doors, door numbers, and locked states.", Config.Visuals.DoorESP, function(v) Config.Visuals.DoorESP = v end)
-    addToggle(tabs.Visuals, "Loot Containers ESP", "Highlights drawers, cabinets, mailboxes, and safes.", Config.Visuals.LootESP, function(v) Config.Visuals.LootESP = v end)
-    addToggle(tabs.Visuals, "Hiding Spots ESP", "Highlights wardrobes, under-beds, and tables.", Config.Visuals.HidingESP, function(v) Config.Visuals.HidingESP = v end)
-    addToggle(tabs.Visuals, "Fullbright & Clear Fog", "Crystal clear illumination in the dark Soviet apartments.", Config.Visuals.Fullbright, function(v) Config.Visuals.Fullbright = v applyFullbright(v) end)
-    addToggle(tabs.Movement, "Infinite Stamina", "Adrenaline lock bypasses stamina drain completely.", Config.Movement.InfiniteStamina, function(v) Config.Movement.InfiniteStamina = v end)
-    addSlider(tabs.Movement, "Sprint Speed Multiplier", 1.0, 3.0, Config.Movement.SpeedMultiplier, 0.1, function(v) Config.Movement.SpeedMultiplier = v end)
-    addToggle(tabs.Movement, "Door Noclip", "Walk through all closed and locked doors naturally.", Config.Movement.DoorNoclip, function(v) Config.Movement.DoorNoclip = v end)
-    addToggle(tabs.Movement, "Player Noclip", "Pass through any wall, obstacle, or barricade.", Config.Movement.Noclip, function(v) Config.Movement.Noclip = v end)
-    addToggle(tabs.Movement, "Anti-Stun / Anti-Lock", "Prevents movement locks, stuns, and slow debuffs.", Config.Movement.AntiStun, function(v) Config.Movement.AntiStun = v end)
-    addToggle(tabs.Survival, "Rush Warning & Siren", "On-screen alert banner with timer whenever Rush triggers.", Config.Survival.RushWarning, function(v) Config.Survival.RushWarning = v end)
-    addToggle(tabs.Survival, "Pioneer Auto-Freeze", "Spoofs sight rays so the Pioneer statue NEVER moves.", Config.Survival.PioneerFreeze, function(v) Config.Survival.PioneerFreeze = v end)
-    addToggle(tabs.Survival, "Instant Proximity Prompts", "Removes hold time on all doors, items, and drawers.", Config.Survival.InstantPrompts, function(v) Config.Survival.InstantPrompts = v end)
-    addToggle(tabs.Survival, "Auto-Grab Nearby Items", "Automatically grabs nearby keys and supplies.", Config.Survival.AutoGrabItems, function(v) Config.Survival.AutoGrabItems = v end)
-    addToggle(tabs.Survival, "Auto-Solve Minigames", "Instantly completes keypads, lockpicks, and fuse boxes.", Config.Survival.AutoSolveMinigames, function(v) Config.Survival.AutoSolveMinigames = v end)
-    addToggle(tabs.Survival, "Auto-Hide on Rush", "Automatically enters nearest wardrobe when Rush is near.", Config.Survival.AutoHideOnRush, function(v) Config.Survival.AutoHideOnRush = v end)
-    switchTab("Visuals")
+    table.insert(Hub.Connections, window.Main:GetPropertyChangedSignal("Visible"):Connect(updateVisibility))
+    table.insert(Hub.Connections, window.MiniPill:GetPropertyChangedSignal("Visible"):Connect(updateVisibility))
+    tabs.Visuals:Select()
     applyFullbright(Config.Visuals.Fullbright)
     table.insert(Hub.Connections, UserInputService.InputBegan:Connect(function(input, gpe)
-        if not gpe and (input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.Insert) then
-            Hub.Visible = not Hub.Visible
-            main.Visible = Hub.Visible
+        if not gpe and not UserInputService:GetFocusedTextBox() and input.KeyCode == Enum.KeyCode.Insert then
+            window:Toggle()
         end
     end))
-    sg.Parent = CoreGui
-    Hub.UI = sg
 end
 
 function Hub:Unload()
+    if Hub._Unloaded then return end
+    Hub._Unloaded = true
     for _, conn in ipairs(Hub.Connections) do
         pcall(function() conn:Disconnect() end)
     end
@@ -854,9 +577,12 @@ function Hub:Unload()
     if Hub.RushBanner then
         pcall(function() Hub.RushBanner:Destroy() end)
     end
-    if Hub.UI then
-        pcall(function() Hub.UI:Destroy() end)
+    if Hub.Window then
+        local window = Hub.Window
+        Hub.Window = nil
+        pcall(function() window:Unload() end)
     end
+    Hub.UI = nil
     _G.KhrushchyovkaHub = nil
     print("[+] Khrushchyovka Hub completely unloaded.")
 end

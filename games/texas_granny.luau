@@ -4,7 +4,7 @@
     ═══════════════════════════════════════════════════════════════════════════════
     Game        : Texas Granny (Place ID: 99507719593544 / Match: 128897979987102)
     Platform    : Potassium Executor / RPC Suite
-    Design      : Liquid Glass × Material Design 3 (MD3) + Headless Hub Bridge
+    Design      : Potassium shared floating interface + Headless Hub Bridge
     
     Features:
       • Movement: 3D Flight ([F]), Variable Speed, Noclip, Speed Multiplier, Anti-Slow
@@ -12,7 +12,7 @@
         Spawned Keys, Objectives (Fusebox, Shovel, Radio, Dirt), Toolboxes, Doors & Exits
       • Lighting & Filter: Fullbright daylight override, Remove Screen Fade, Remove Fog/Blur
       • Automation: Instant Self-Untie, Auto-Disarm Wire Trap, Instant Proximity Prompts
-      • Hub Bridge: Native :Mount(tab) method + standalone translucent acrylic GUI
+      • Hub Bridge: Native :Mount(tab) method + shared standalone GUI
     ═══════════════════════════════════════════════════════════════════════════════
 ]]
 
@@ -26,10 +26,16 @@ if getgenv and getgenv()._TexasGrannyInstance then
     getgenv()._TexasGrannyInstance = nil
 end
 
+local LiquidGlass = getgenv and getgenv().PotassiumUI
+if not LiquidGlass then
+    local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+    url = url .. "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+    LiquidGlass = loadstring(game:HttpGet(url))()
+end
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 
@@ -37,20 +43,8 @@ local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- CAPABILITY-SAFE TWEEN & GUI PARENTING
+-- GUI PARENTING
 -- ─────────────────────────────────────────────────────────────────────────────
-local function safeTween(instance, tweenInfo, goals)
-    if not instance then return nil end
-    local success, tween = pcall(function()
-        return TweenService:Create(instance, tweenInfo, goals)
-    end)
-    if success and tween then
-        pcall(function() tween:Play() end)
-        return tween
-    end
-    return nil
-end
-
 local function SafeParent(gui, preferTopmost)
     local target
     if preferTopmost then
@@ -207,8 +201,8 @@ end
 function TexasGranny:SetFly(enabled)
     if self.Config.Fly == enabled then return end
     self.Config.Fly = enabled
-    if self.FlyToggleRef then
-        self.FlyToggleRef.Set(enabled, true)
+    if self.FlyToggleRef and self.FlyToggleRef.Get() ~= enabled then
+        self.FlyToggleRef.Set(enabled)
     end
     
     local char = LocalPlayer.Character
@@ -813,198 +807,106 @@ end
 -- ─────────────────────────────────────────────────────────────────────────────
 -- HUB INTEGRATION BRIDGE: TexasGranny:Mount(tab)
 -- ─────────────────────────────────────────────────────────────────────────────
+function TexasGranny:PopulateMovementTab(tab)
+    tab:AddSection("Movement & Navigation")
+    self.FlyToggleRef = tab:AddToggle("3D Camera Flight ([F])", self.Config.Fly, function(v) self:SetFly(v) end, "Fly")
+    tab:AddSlider("Flight Speed", 15, 150, self.Config.FlySpeed, function(v) self.Config.FlySpeed = v end, "FlySpeed", { Step = 1 })
+    self.NoclipToggleRef = tab:AddToggle("Noclip (Phase Through Walls) [N]", self.Config.Noclip, function(v) self.Config.Noclip = v end, "Noclip")
+
+    tab:AddSection("Speed & Debuffs")
+    tab:AddToggle("Speed Multiplier Boost", self.Config.SpeedBoost, function(v) self.Config.SpeedBoost = v end, "SpeedBoost")
+    tab:AddSlider("WalkSpeed Override", 16, 55, self.Config.WalkSpeed, function(v) self.Config.WalkSpeed = v end, "WalkSpeed", { Step = 1 })
+    tab:AddToggle("Anti-Slow / Debuff Preventer", self.Config.AntiSlow, function(v) self.Config.AntiSlow = v end, "AntiSlow")
+end
+
+function TexasGranny:PopulateVisualsTab(tab)
+    tab:AddSection("Killer & Survivor Tracking")
+    tab:AddToggle("Killer ESP (Crimson Highlight & Dist)", self.Config.KillerESP, function(v)
+        self.Config.KillerESP = v
+        if not v then self:ClearESP("Killer") end
+    end, "KillerESP")
+    tab:AddToggle("Killer Radar HUD Banner (Top Alert)", self.Config.KillerTrackerHUD, function(v) self.Config.KillerTrackerHUD = v end, "KillerTrackerHUD")
+    tab:AddToggle("Survivor ESP (With Chair/Trap Badges)", self.Config.SurvivorESP, function(v)
+        self.Config.SurvivorESP = v
+        if not v then self:ClearESP("Survivor") end
+    end, "SurvivorESP")
+
+    tab:AddSection("Keys, Objectives & Map")
+    tab:AddToggle("Keys ESP (Bone Keys)", self.Config.KeyESP, function(v)
+        self.Config.KeyESP = v
+        if not v then self:ClearESP("Keys") end
+    end, "KeyESP")
+    tab:AddToggle("Objectives ESP (Fusebox, Shovel, Radio)", self.Config.ObjectiveESP, function(v)
+        self.Config.ObjectiveESP = v
+        if not v then self:ClearESP("Objectives") end
+    end, "ObjectiveESP")
+    tab:AddToggle("Toolboxes ESP", self.Config.ToolboxESP, function(v)
+        self.Config.ToolboxESP = v
+        if not v then self:ClearESP("Toolboxes") end
+    end, "ToolboxESP")
+    tab:AddToggle("Doors & Chairs ESP", self.Config.DoorESP, function(v)
+        self.Config.DoorESP = v
+        if not v then self:ClearESP("Doors") end
+    end, "DoorESP")
+    tab:AddToggle("Traps & Crawlspaces ESP", self.Config.TrapESP, function(v)
+        self.Config.TrapESP = v
+        if not v then self:ClearESP("Traps") end
+    end, "TrapESP")
+end
+
+function TexasGranny:PopulateLightingTab(tab)
+    tab:AddSection("Horror Lighting & Filter")
+    tab:AddToggle("Fullbright (Daylight Override)", self.Config.Fullbright, function(v)
+        self.Config.Fullbright = v
+        if not v then self:RestoreLighting() end
+    end, "Fullbright")
+    tab:AddToggle("Remove Screen Fade / Darkness", self.Config.NoScreenFade, function(v) self.Config.NoScreenFade = v end, "NoScreenFade")
+    tab:AddToggle("Remove Atmosphere / Fog / Blur", self.Config.NoFog, function(v)
+        self.Config.NoFog = v
+        if not v then self:RestoreLighting() end
+    end, "NoFog")
+end
+
+function TexasGranny:PopulateAutomationTab(tab)
+    tab:AddSection("Automation & Fast Action")
+    tab:AddToggle("Auto-Untie / Escape from Chair", self.Config.AutoUntieChair, function(v) self.Config.AutoUntieChair = v end, "AutoUntieChair")
+    tab:AddToggle("Auto-Disarm Wire Trap", self.Config.AutoDisarmTrap, function(v) self.Config.AutoDisarmTrap = v end, "AutoDisarmTrap")
+    tab:AddToggle("Instant Proximity Prompts (0s Hold)", self.Config.InstantPrompts, function(v) self.Config.InstantPrompts = v end, "InstantPrompts")
+
+    tab:AddSection("Manual Actions")
+    tab:AddButton("Trigger Instant Chair Escape Now", function()
+        if Remotes.ChairRescueRemote then
+            Remotes.ChairRescueRemote:FireServer("Done")
+        end
+    end)
+    tab:AddButton("Disarm Wire Traps Immediately", function()
+        if Remotes.RemoveWireTrapRequest then
+            Remotes.RemoveWireTrapRequest:FireServer()
+        end
+    end)
+end
+
+function TexasGranny:PopulateBridgeTab(tab)
+    tab:AddSection("Hub Integration")
+    tab:AddParagraph("Texas Granny Hub Bridge", "Mount this suite with getgenv().TexasGranny:Mount(tab).\nControls: [RightControl] menu, [F] Flight, [N] Noclip.")
+    tab:AddButton("Unload & Clean All Modules", function() self:Unload() end)
+end
+
 function TexasGranny:Mount(tab)
     if not tab then return end
-    
-    -- Movement Section
-    if tab.AddSection then tab:AddSection("Movement & Navigation") end
-    
-    if tab.AddToggle then
-        self.FlyToggleRef = tab:AddToggle({
-            Name = "3D Flight ([F])",
-            Default = self.Config.Fly,
-            Callback = function(v) self:SetFly(v) end
-        })
-    end
-    
-    if tab.AddSlider then
-        tab:AddSlider({
-            Name = "Flight Speed",
-            Min = 15, Max = 150, Default = self.Config.FlySpeed,
-            Callback = function(v) self.Config.FlySpeed = v end
-        })
-    end
-    
-    if tab.AddToggle then
-        tab:AddToggle({
-            Name = "Noclip (Wall Bypass)",
-            Default = self.Config.Noclip,
-            Callback = function(v) self.Config.Noclip = v end
-        })
-        tab:AddToggle({
-            Name = "Speed Multiplier Boost",
-            Default = self.Config.SpeedBoost,
-            Callback = function(v) self.Config.SpeedBoost = v end
-        })
-    end
-    
-    if tab.AddSlider then
-        tab:AddSlider({
-            Name = "WalkSpeed Override",
-            Min = 16, Max = 55, Default = self.Config.WalkSpeed,
-            Callback = function(v) self.Config.WalkSpeed = v end
-        })
-    end
-    
-    if tab.AddToggle then
-        tab:AddToggle({
-            Name = "Anti-Slow / Debuff Lock",
-            Default = self.Config.AntiSlow,
-            Callback = function(v) self.Config.AntiSlow = v end
-        })
-    end
-    
-    -- Visuals / ESP Section
-    if tab.AddSection then tab:AddSection("Visuals & ESP") end
-    
-    if tab.AddToggle then
-        tab:AddToggle({
-            Name = "Killer ESP (Red Highlight & Dist)",
-            Default = self.Config.KillerESP,
-            Callback = function(v)
-                self.Config.KillerESP = v
-                if not v then self:ClearESP("Killer") end
-            end
-        })
-        tab:AddToggle({
-            Name = "Killer Radar HUD Banner",
-            Default = self.Config.KillerTrackerHUD,
-            Callback = function(v) self.Config.KillerTrackerHUD = v end
-        })
-        tab:AddToggle({
-            Name = "Survivor ESP (With Chair/Trap Tags)",
-            Default = self.Config.SurvivorESP,
-            Callback = function(v)
-                self.Config.SurvivorESP = v
-                if not v then self:ClearESP("Survivor") end
-            end
-        })
-        tab:AddToggle({
-            Name = "Keys ESP (Bone Keys)",
-            Default = self.Config.KeyESP,
-            Callback = function(v)
-                self.Config.KeyESP = v
-                if not v then self:ClearESP("Keys") end
-            end
-        })
-        tab:AddToggle({
-            Name = "Objectives ESP (Fusebox, Shovel, Radio)",
-            Default = self.Config.ObjectiveESP,
-            Callback = function(v)
-                self.Config.ObjectiveESP = v
-                if not v then self:ClearESP("Objectives") end
-            end
-        })
-        tab:AddToggle({
-            Name = "Toolboxes ESP",
-            Default = self.Config.ToolboxESP,
-            Callback = function(v)
-                self.Config.ToolboxESP = v
-                if not v then self:ClearESP("Toolboxes") end
-            end
-        })
-        tab:AddToggle({
-            Name = "Doors & Chairs ESP",
-            Default = self.Config.DoorESP,
-            Callback = function(v)
-                self.Config.DoorESP = v
-                if not v then self:ClearESP("Doors") end
-            end
-        })
-        tab:AddToggle({
-            Name = "Traps & Crawlspaces ESP",
-            Default = self.Config.TrapESP,
-            Callback = function(v)
-                self.Config.TrapESP = v
-                if not v then self:ClearESP("Traps") end
-            end
-        })
-    end
-    
-    -- Lighting Section
-    if tab.AddSection then tab:AddSection("Horror Lighting & Filter") end
-    
-    if tab.AddToggle then
-        tab:AddToggle({
-            Name = "Fullbright (Daylight Override)",
-            Default = self.Config.Fullbright,
-            Callback = function(v)
-                self.Config.Fullbright = v
-                if not v then self:RestoreLighting() end
-            end
-        })
-        tab:AddToggle({
-            Name = "Remove Screen Fade / Darkness",
-            Default = self.Config.NoScreenFade,
-            Callback = function(v) self.Config.NoScreenFade = v end
-        })
-        tab:AddToggle({
-            Name = "Remove Fog / Atmosphere / Blur",
-            Default = self.Config.NoFog,
-            Callback = function(v)
-                self.Config.NoFog = v
-                if not v then self:RestoreLighting() end
-            end
-        })
-    end
-    
-    -- Automation Section
-    if tab.AddSection then tab:AddSection("Automation & Fast Action") end
-    
-    if tab.AddToggle then
-        tab:AddToggle({
-            Name = "Auto-Untie / Escape Chair",
-            Default = self.Config.AutoUntieChair,
-            Callback = function(v) self.Config.AutoUntieChair = v end
-        })
-        tab:AddToggle({
-            Name = "Auto-Disarm Wire Trap",
-            Default = self.Config.AutoDisarmTrap,
-            Callback = function(v) self.Config.AutoDisarmTrap = v end
-        })
-        tab:AddToggle({
-            Name = "Instant Proximity Prompts (0s Hold)",
-            Default = self.Config.InstantPrompts,
-            Callback = function(v) self.Config.InstantPrompts = v end
-        })
-    end
-    
-    if tab.AddButton then
-        tab:AddButton({
-            Name = "Trigger Instant Chair Escape Now",
-            Callback = function()
-                if Remotes.ChairRescueRemote then
-                    Remotes.ChairRescueRemote:FireServer("Done")
-                end
-            end
-        })
-        tab:AddButton({
-            Name = "Disarm All Wire Traps Now",
-            Callback = function()
-                if Remotes.RemoveWireTrapRequest then
-                    Remotes.RemoveWireTrapRequest:FireServer()
-                end
-            end
-        })
-    end
+    self:PopulateMovementTab(tab)
+    self:PopulateVisualsTab(tab)
+    self:PopulateLightingTab(tab)
+    self:PopulateAutomationTab(tab)
+    self:PopulateBridgeTab(tab)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- STANDALONE LIQUID GLASS UI BUILDER
+-- SHARED STANDALONE UI
 -- ─────────────────────────────────────────────────────────────────────────────
 function TexasGranny:SetMenuVisible(visible)
-    if not self.MainFrame then return end
-    self.MainFrame.Visible = visible
+    if not self.UI then return end
+    self.UI:SetVisible(visible)
     if visible then
         UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         UserInputService.MouseIconEnabled = true
@@ -1012,494 +914,28 @@ function TexasGranny:SetMenuVisible(visible)
 end
 
 function TexasGranny:BuildStandaloneUI()
-    local sg = Instance.new("ScreenGui")
-    sg.Name = "TG_StandaloneSuite"
-    sg.ResetOnSpawn = false
-    sg.DisplayOrder = 2147483647
-    sg.IgnoreGuiInset = true
-    sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    
-    local main = Instance.new("Frame")
-    main.Name = "MainFrame"
-    main.AnchorPoint = Vector2.new(0.5, 0.5)
-    main.Position = UDim2.new(0.5, 0, 0.5, 0)
-    main.Size = UDim2.new(0, 560, 0, 390)
-    main.BackgroundColor3 = Theme.Surface
-    main.BackgroundTransparency = Theme.SurfaceTrans
-    main.BorderSizePixel = 0
-    main.ClipsDescendants = true
-    main.Parent = sg
-    
-    -- Modal cursor unlocker: forces Roblox engine to free mouse cursor when GUI is visible
-    local cursorModal = Instance.new("TextButton")
-    cursorModal.Name = "CursorModalRelease"
-    cursorModal.Size = UDim2.new(0, 0, 0, 0)
-    cursorModal.BackgroundTransparency = 1
-    cursorModal.Text = ""
-    cursorModal.Modal = true
-    cursorModal.Parent = main
-    
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 14)
-    corner.Parent = main
-    
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Theme.BorderSubtle
-    stroke.Transparency = Theme.BorderSubtleTrans
-    stroke.Thickness = 1.2
-    stroke.Parent = main
-    
-    -- Title Bar
-    local titleBar = Instance.new("Frame")
-    titleBar.Name = "TitleBar"
-    titleBar.Size = UDim2.new(1, 0, 0, 48)
-    titleBar.BackgroundColor3 = Theme.SurfaceContainer
-    titleBar.BackgroundTransparency = Theme.SurfaceContainerTrans
-    titleBar.BorderSizePixel = 0
-    titleBar.Parent = main
-    
-    local titleCorner = Instance.new("UICorner")
-    titleCorner.CornerRadius = UDim.new(0, 14)
-    titleCorner.Parent = titleBar
-    
-    local titleFix = Instance.new("Frame")
-    titleFix.Position = UDim2.new(0, 0, 0.6, 0)
-    titleFix.Size = UDim2.new(1, 0, 0.4, 0)
-    titleFix.BackgroundColor3 = Theme.SurfaceContainer
-    titleFix.BackgroundTransparency = Theme.SurfaceContainerTrans
-    titleFix.BorderSizePixel = 0
-    titleFix.Parent = titleBar
-    
-    local titleLabel = Instance.new("TextLabel")
-    titleLabel.Position = UDim2.new(0, 18, 0, 0)
-    titleLabel.Size = UDim2.new(0, 340, 1, 0)
-    titleLabel.BackgroundTransparency = 1
-    titleLabel.Font = Enum.Font.GothamBold
-    titleLabel.TextSize = 15
-    titleLabel.TextColor3 = Theme.OnSurface
-    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-    titleLabel.Text = "TEXAS GRANNY  //  SURVIVAL SUITE"
-    titleLabel.Parent = titleBar
-    
-    local badge = Instance.new("TextLabel")
-    badge.Position = UDim2.new(0, 310, 0.5, -9)
-    badge.Size = UDim2.new(0, 48, 0, 18)
-    badge.BackgroundColor3 = Theme.PrimaryContainer
-    badge.BackgroundTransparency = 0.2
-    badge.Font = Enum.Font.GothamBold
-    badge.TextSize = 10
-    badge.TextColor3 = Theme.Primary
-    badge.Text = "v" .. self.Version
-    badge.Parent = titleBar
-    
-    local badgeCorner = Instance.new("UICorner")
-    badgeCorner.CornerRadius = UDim.new(0, 5)
-    badgeCorner.Parent = badge
-    
-    local closeBtn = Instance.new("TextButton")
-    closeBtn.Position = UDim2.new(1, -38, 0.5, -14)
-    closeBtn.Size = UDim2.new(0, 28, 0, 28)
-    closeBtn.BackgroundColor3 = Theme.SurfaceHigh
-    closeBtn.BackgroundTransparency = 0.5
-    closeBtn.Font = Enum.Font.GothamBold
-    closeBtn.TextSize = 14
-    closeBtn.TextColor3 = Theme.OnSurfaceVariant
-    closeBtn.Text = "✕"
-    closeBtn.Parent = titleBar
-    
-    local closeCorner = Instance.new("UICorner")
-    closeCorner.CornerRadius = UDim.new(0, 6)
-    closeCorner.Parent = closeBtn
-    
-    closeBtn.MouseButton1Click:Connect(function()
-        self:SetMenuVisible(false)
-    end)
-    
-    -- Dragging Support
-    local dragging, dragStart, startPos
-    titleBar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = main.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
-            end)
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            local delta = input.Position - dragStart
-            main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-        end
-    end)
-    
-    -- Tab Bar (Left Pane)
-    local tabBar = Instance.new("Frame")
-    tabBar.Position = UDim2.new(0, 0, 0, 48)
-    tabBar.Size = UDim2.new(0, 130, 1, -48)
-    tabBar.BackgroundColor3 = Theme.SurfaceContainer
-    tabBar.BackgroundTransparency = 0.55
-    tabBar.BorderSizePixel = 0
-    tabBar.Parent = main
-    
-    local tabLayout = Instance.new("UIListLayout")
-    tabLayout.Padding = UDim.new(0, 6)
-    tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-    tabLayout.Parent = tabBar
-    
-    local tabPadding = Instance.new("UIPadding")
-    tabPadding.PaddingTop = UDim.new(0, 10)
-    tabPadding.Parent = tabBar
-    
-    -- Content Pane (Right)
-    local contentPane = Instance.new("Frame")
-    contentPane.Position = UDim2.new(0, 130, 0, 48)
-    contentPane.Size = UDim2.new(1, -130, 1, -48)
-    contentPane.BackgroundTransparency = 1
-    contentPane.Parent = main
-    
-    local tabs = {}
-    local tabBtns = {}
-    local tabNames = { "Movement", "Visuals", "Lighting", "Auto", "Hub Bridge" }
-    
-    local function selectTab(name)
-        for tName, page in pairs(tabs) do
-            page.Visible = (tName == name)
-        end
-        for tName, btn in pairs(tabBtns) do
-            local isSel = (tName == name)
-            btn.BackgroundColor3 = isSel and Theme.PrimaryContainer or Theme.SurfaceHigh
-            btn.BackgroundTransparency = isSel and 0.2 or 0.7
-            btn.TextColor3 = isSel and Theme.Primary or Theme.OnSurfaceVariant
-        end
-    end
-    
-    for _, name in ipairs(tabNames) do
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(0, 114, 0, 32)
-        btn.BackgroundColor3 = Theme.SurfaceHigh
-        btn.BackgroundTransparency = 0.7
-        btn.BorderSizePixel = 0
-        btn.Font = Enum.Font.GothamBold
-        btn.TextSize = 11
-        btn.TextColor3 = Theme.OnSurfaceVariant
-        btn.Text = name
-        btn.Parent = tabBar
-        
-        local btnCorner = Instance.new("UICorner")
-        btnCorner.CornerRadius = UDim.new(0, 6)
-        btnCorner.Parent = btn
-        
-        btn.MouseButton1Click:Connect(function()
-            selectTab(name)
-        end)
-        tabBtns[name] = btn
-        
-        local page = Instance.new("ScrollingFrame")
-        page.Name = name .. "Page"
-        page.Size = UDim2.fromScale(1, 1)
-        page.BackgroundTransparency = 1
-        page.BorderSizePixel = 0
-        page.ScrollBarThickness = 3
-        page.ScrollBarImageColor3 = Theme.Primary
-        page.Visible = false
-        page.Parent = contentPane
-        
-        local pLayout = Instance.new("UIListLayout")
-        pLayout.Padding = UDim.new(0, 8)
-        pLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        pLayout.Parent = page
-        
-        local pPadding = Instance.new("UIPadding")
-        pPadding.PaddingTop = UDim.new(0, 12)
-        pPadding.PaddingLeft = UDim.new(0, 14)
-        pPadding.PaddingRight = UDim.new(0, 14)
-        pPadding.PaddingBottom = UDim.new(0, 12)
-        pPadding.Parent = page
-        
-        tabs[name] = page
-    end
-    
-    -- Helper UI Builders
-    local function createToggle(parent, title, initialVal, callback)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, 0, 0, 36)
-        frame.BackgroundColor3 = Theme.SurfaceContainer
-        frame.BackgroundTransparency = 0.4
-        frame.BorderSizePixel = 0
-        frame.Parent = parent
-        
-        local fCorner = Instance.new("UICorner")
-        fCorner.CornerRadius = UDim.new(0, 6)
-        fCorner.Parent = frame
-        
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, 12, 0, 0)
-        label.Size = UDim2.new(1, -60, 1, 0)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamSemibold
-        label.TextSize = 12
-        label.TextColor3 = Theme.OnSurface
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = title
-        label.Parent = frame
-        
-        local tBtn = Instance.new("TextButton")
-        tBtn.Position = UDim2.new(1, -44, 0.5, -11)
-        tBtn.Size = UDim2.new(0, 34, 0, 22)
-        tBtn.BackgroundColor3 = initialVal and Theme.Primary or Theme.SurfaceHigh
-        tBtn.BorderSizePixel = 0
-        tBtn.Font = Enum.Font.GothamBold
-        tBtn.TextSize = 10
-        tBtn.TextColor3 = initialVal and Theme.OnPrimary or Theme.OnSurfaceVariant
-        tBtn.Text = initialVal and "ON" or "OFF"
-        tBtn.Parent = frame
-        
-        local tCorner = Instance.new("UICorner")
-        tCorner.CornerRadius = UDim.new(0, 5)
-        tCorner.Parent = tBtn
-        
-        local current = initialVal
-        local function setVal(v, silent)
-            current = v
-            tBtn.BackgroundColor3 = current and Theme.Primary or Theme.SurfaceHigh
-            tBtn.TextColor3 = current and Theme.OnPrimary or Theme.OnSurfaceVariant
-            tBtn.Text = current and "ON" or "OFF"
-            if not silent and callback then
-                callback(current)
-            end
-        end
-        
-        tBtn.MouseButton1Click:Connect(function()
-            setVal(not current)
-        end)
-        
-        return { Set = setVal }
-    end
-    
-    local function createSlider(parent, title, minVal, maxVal, initialVal, callback)
-        local frame = Instance.new("Frame")
-        frame.Size = UDim2.new(1, 0, 0, 48)
-        frame.BackgroundColor3 = Theme.SurfaceContainer
-        frame.BackgroundTransparency = 0.4
-        frame.BorderSizePixel = 0
-        frame.Parent = parent
-        
-        local fCorner = Instance.new("UICorner")
-        fCorner.CornerRadius = UDim.new(0, 6)
-        fCorner.Parent = frame
-        
-        local label = Instance.new("TextLabel")
-        label.Position = UDim2.new(0, 12, 0, 6)
-        label.Size = UDim2.new(1, -70, 0, 18)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamSemibold
-        label.TextSize = 12
-        label.TextColor3 = Theme.OnSurface
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Text = title
-        label.Parent = frame
-        
-        local valLabel = Instance.new("TextLabel")
-        valLabel.Position = UDim2.new(1, -50, 0, 6)
-        valLabel.Size = UDim2.new(0, 40, 0, 18)
-        valLabel.BackgroundTransparency = 1
-        valLabel.Font = Enum.Font.GothamBold
-        valLabel.TextSize = 11
-        valLabel.TextColor3 = Theme.Primary
-        valLabel.Text = tostring(initialVal)
-        valLabel.Parent = frame
-        
-        local bar = Instance.new("Frame")
-        bar.Position = UDim2.new(0, 12, 0, 30)
-        bar.Size = UDim2.new(1, -24, 0, 6)
-        bar.BackgroundColor3 = Theme.SurfaceHigh
-        bar.BorderSizePixel = 0
-        bar.Parent = frame
-        
-        local bCorner = Instance.new("UICorner")
-        bCorner.CornerRadius = UDim.new(0, 3)
-        bCorner.Parent = bar
-        
-        local fill = Instance.new("Frame")
-        local pct = math.clamp((initialVal - minVal) / (maxVal - minVal), 0, 1)
-        fill.Size = UDim2.new(pct, 0, 1, 0)
-        fill.BackgroundColor3 = Theme.Primary
-        fill.BorderSizePixel = 0
-        fill.Parent = bar
-        
-        local fillCorner = Instance.new("UICorner")
-        fillCorner.CornerRadius = UDim.new(0, 3)
-        fillCorner.Parent = fill
-        
-        local draggingSlider = false
-        local function update(input)
-            local posX = input.Position.X
-            local barAbsPos = bar.AbsolutePosition.X
-            local barAbsSize = bar.AbsoluteSize.X
-            local rawPct = math.clamp((posX - barAbsPos) / barAbsSize, 0, 1)
-            local val = math.floor(minVal + (maxVal - minVal) * rawPct)
-            fill.Size = UDim2.new(rawPct, 0, 1, 0)
-            valLabel.Text = tostring(val)
-            if callback then callback(val) end
-        end
-        
-        bar.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                draggingSlider = true
-                update(input)
-            end
-        end)
-        UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                draggingSlider = false
-            end
-        end)
-        UserInputService.InputChanged:Connect(function(input)
-            if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                update(input)
-            end
-        end)
-    end
-    
-    local function createButton(parent, text, color, callback)
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 36)
-        btn.BackgroundColor3 = color or Theme.PrimaryContainer
-        btn.BackgroundTransparency = 0.25
-        btn.BorderSizePixel = 0
-        btn.Font = Enum.Font.GothamBold
-        btn.TextSize = 12
-        btn.TextColor3 = Theme.OnSurface
-        btn.Text = text
-        btn.Parent = parent
-        
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 6)
-        corner.Parent = btn
-        
-        btn.MouseButton1Click:Connect(function()
-            if callback then callback() end
-        end)
-    end
-    
-    -- POPULATE TABS
-    
-    -- 1. Movement Page
-    self.FlyToggleRef = createToggle(tabs["Movement"], "3D Camera Flight ([F])", self.Config.Fly, function(v)
-        self:SetFly(v)
-    end)
-    createSlider(tabs["Movement"], "Flight Speed", 15, 150, self.Config.FlySpeed, function(v)
-        self.Config.FlySpeed = v
-    end)
-    self.NoclipToggleRef = createToggle(tabs["Movement"], "Noclip (Phase Through Walls) [N]", self.Config.Noclip, function(v)
-        self.Config.Noclip = v
-    end)
-    createToggle(tabs["Movement"], "Speed Multiplier Boost", self.Config.SpeedBoost, function(v)
-        self.Config.SpeedBoost = v
-    end)
-    createSlider(tabs["Movement"], "WalkSpeed Override", 16, 55, self.Config.WalkSpeed, function(v)
-        self.Config.WalkSpeed = v
-    end)
-    createToggle(tabs["Movement"], "Anti-Slow / Debuff Preventer", self.Config.AntiSlow, function(v)
-        self.Config.AntiSlow = v
-    end)
-    
-    -- 2. Visuals Page
-    createToggle(tabs["Visuals"], "Killer ESP (Crimson Highlight & Dist)", self.Config.KillerESP, function(v)
-        self.Config.KillerESP = v
-        if not v then self:ClearESP("Killer") end
-    end)
-    createToggle(tabs["Visuals"], "Killer Radar HUD Banner (Top Alert)", self.Config.KillerTrackerHUD, function(v)
-        self.Config.KillerTrackerHUD = v
-    end)
-    createToggle(tabs["Visuals"], "Survivor ESP (With Chair/Trap Badges)", self.Config.SurvivorESP, function(v)
-        self.Config.SurvivorESP = v
-        if not v then self:ClearESP("Survivor") end
-    end)
-    createToggle(tabs["Visuals"], "Keys ESP (Bone Keys)", self.Config.KeyESP, function(v)
-        self.Config.KeyESP = v
-        if not v then self:ClearESP("Keys") end
-    end)
-    createToggle(tabs["Visuals"], "Objectives ESP (Fusebox, Shovel, Radio)", self.Config.ObjectiveESP, function(v)
-        self.Config.ObjectiveESP = v
-        if not v then self:ClearESP("Objectives") end
-    end)
-    createToggle(tabs["Visuals"], "Toolboxes ESP", self.Config.ToolboxESP, function(v)
-        self.Config.ToolboxESP = v
-        if not v then self:ClearESP("Toolboxes") end
-    end)
-    createToggle(tabs["Visuals"], "Doors & Chairs ESP", self.Config.DoorESP, function(v)
-        self.Config.DoorESP = v
-        if not v then self:ClearESP("Doors") end
-    end)
-    createToggle(tabs["Visuals"], "Traps & Crawlspaces ESP", self.Config.TrapESP, function(v)
-        self.Config.TrapESP = v
-        if not v then self:ClearESP("Traps") end
-    end)
-    
-    -- 3. Lighting Page
-    createToggle(tabs["Lighting"], "Fullbright (Daylight Override)", self.Config.Fullbright, function(v)
-        self.Config.Fullbright = v
-        if not v then self:RestoreLighting() end
-    end)
-    createToggle(tabs["Lighting"], "Remove Screen Fade / Darkness", self.Config.NoScreenFade, function(v)
-        self.Config.NoScreenFade = v
-    end)
-    createToggle(tabs["Lighting"], "Remove Atmosphere / Fog / Blur", self.Config.NoFog, function(v)
-        self.Config.NoFog = v
-        if not v then self:RestoreLighting() end
-    end)
-    
-    -- 4. Auto Page
-    createToggle(tabs["Auto"], "Auto-Untie / Escape from Chair", self.Config.AutoUntieChair, function(v)
-        self.Config.AutoUntieChair = v
-    end)
-    createToggle(tabs["Auto"], "Auto-Disarm Wire Trap", self.Config.AutoDisarmTrap, function(v)
-        self.Config.AutoDisarmTrap = v
-    end)
-    createToggle(tabs["Auto"], "Instant Proximity Prompts (0s Hold)", self.Config.InstantPrompts, function(v)
-        self.Config.InstantPrompts = v
-    end)
-    createButton(tabs["Auto"], "Trigger Instant Chair Escape Now", Theme.PrimaryContainer, function()
-        if Remotes.ChairRescueRemote then
-            Remotes.ChairRescueRemote:FireServer("Done")
-        end
-    end)
-    createButton(tabs["Auto"], "Disarm Wire Traps Immediately", Theme.PrimaryContainer, function()
-        if Remotes.RemoveWireTrapRequest then
-            Remotes.RemoveWireTrapRequest:FireServer()
-        end
-    end)
-    
-    -- 5. Hub Bridge Page
-    local hubNote = Instance.new("TextLabel")
-    hubNote.Size = UDim2.new(1, 0, 0, 90)
-    hubNote.BackgroundColor3 = Theme.SurfaceContainer
-    hubNote.BackgroundTransparency = 0.4
-    hubNote.Font = Enum.Font.Gotham
-    hubNote.TextSize = 11
-    hubNote.TextColor3 = Theme.OnSurfaceVariant
-    hubNote.TextWrapped = true
-    hubNote.Text = "HUB INTEGRATION BRIDGE ACTIVE:\nTo mount this suite inside your external master hub tab, call:\ngetgenv().TexasGranny:Mount(tab)\n\nPress [RightControl] to toggle this GUI, or [F] to toggle Flight."
-    hubNote.Parent = tabs["Hub Bridge"]
-    
-    local hubNoteCorner = Instance.new("UICorner")
-    hubNoteCorner.CornerRadius = UDim.new(0, 6)
-    hubNoteCorner.Parent = hubNote
-    
-    createButton(tabs["Hub Bridge"], "Unload & Clean All Modules", Theme.PrimaryContainer, function()
+    local ui = LiquidGlass.new({
+        Title = "TEXAS GRANNY",
+        Subtitle = "Survival Suite - v" .. self.Version,
+        Keybind = Enum.KeyCode.RightControl,
+        Size = UDim2.fromOffset(720, 490),
+    })
+    self.UI = ui
+    self.StandaloneScreenGui = ui.ScreenGui
+    self.StandaloneScreenGui.DisplayOrder = 2147483647
+    self.MainFrame = ui.Main
+    ui:OnUnload(function()
+        if self.UI == ui then self.UI = nil end
         self:Unload()
     end)
-    
-    selectTab("Movement")
-    SafeParent(sg, true)
-    self.StandaloneScreenGui = sg
-    self.MainFrame = main
+
+    local movement = ui:CreateTab("Movement", "move")
+    self:PopulateMovementTab(movement)
+    self:PopulateVisualsTab(ui:CreateTab("Visuals", "eye"))
+    self:PopulateLightingTab(ui:CreateTab("Lighting", "sun"))
+    self:PopulateAutomationTab(ui:CreateTab("Auto", "zap"))
+    self:PopulateBridgeTab(ui:CreateTab("Hub Bridge", "settings"))
+    movement:Select()
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -1606,11 +1042,7 @@ function TexasGranny:Init()
         elseif input.KeyCode == Enum.KeyCode.N then
             self.Config.Noclip = not self.Config.Noclip
             if self.NoclipToggleRef then
-                self.NoclipToggleRef.Set(self.Config.Noclip, true)
-            end
-        elseif input.KeyCode == Enum.KeyCode.RightControl then
-            if self.MainFrame then
-                self:SetMenuVisible(not self.MainFrame.Visible)
+                self.NoclipToggleRef.Set(self.Config.Noclip)
             end
         end
     end)
@@ -1629,6 +1061,8 @@ function TexasGranny:Init()
 end
 
 function TexasGranny:Unload()
+    if self._Unloaded then return end
+    self._Unloaded = true
     self.Active = false
     self.Config.Fly = false
     
@@ -1640,10 +1074,13 @@ function TexasGranny:Unload()
     self:ClearESP()
     self:RestoreLighting()
     
-    if self.StandaloneScreenGui then
-        pcall(function() self.StandaloneScreenGui:Destroy() end)
-        self.StandaloneScreenGui = nil
+    if self.UI then
+        local ui = self.UI
+        self.UI = nil
+        pcall(function() ui:Unload() end)
     end
+    self.StandaloneScreenGui = nil
+    self.MainFrame = nil
     if self.RadarScreenGui then
         pcall(function() self.RadarScreenGui:Destroy() end)
         self.RadarScreenGui = nil

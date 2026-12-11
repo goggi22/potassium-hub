@@ -33,9 +33,7 @@ end
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
@@ -134,15 +132,6 @@ local LuckyIslands = {
 -- ─────────────────────────────────────────────────────────────────────────────
 -- UTILITY FUNCTIONS
 -- ─────────────────────────────────────────────────────────────────────────────
-local function Tween(obj, info, props)
-    local ok, tw = pcall(function()
-        local t = TweenService:Create(obj, info, props)
-        t:Play()
-        return t
-    end)
-    return ok and tw or nil
-end
-
 local function MakeRounded(instance, radius)
     local corner = Instance.new("UICorner")
     corner.CornerRadius = UDim.new(0, radius)
@@ -667,44 +656,37 @@ function LuckyIslands:StartLoops()
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- STANDALONE UI BUILDER (LIQUID GLASS × MD3)
+-- STANDALONE UI BUILDER (SHARED POTASSIUM UI)
 -- ─────────────────────────────────────────────────────────────────────────────
 function LuckyIslands:BuildStandaloneUI()
-    local targetParent = LocalPlayer:WaitForChild("PlayerGui")
-    local screenGui = Instance.new("ScreenGui")
-    screenGui.Name = "LuckyIslands_Aether_" .. math.random(1000, 9999)
-    screenGui.ResetOnSpawn = false
-    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    screenGui.Parent = targetParent
-    self.ScreenGui = screenGui
+    local LiquidGlass = getgenv().PotassiumUI
+    if not LiquidGlass then
+        local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+        url = url .. "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+        LiquidGlass = loadstring(game:HttpGet(url))()
+    end
 
-    -- Ambient Drop Shadow
-    local shadow = Instance.new("ImageLabel")
-    shadow.Name = "DropShadow"
-    shadow.AnchorPoint = Vector2.new(0.5, 0.5)
-    shadow.Position = UDim2.fromScale(0.5, 0.5)
-    shadow.Size = UDim2.fromOffset(680, 440)
-    shadow.BackgroundTransparency = 1
-    shadow.Image = "rbxassetid://6015897843"
-    shadow.ImageColor3 = Color3.fromRGB(16, 8, 12)
-    shadow.ImageTransparency = 0.32
-    shadow.ScaleType = Enum.ScaleType.Slice
-    shadow.SliceCenter = Rect.new(49, 49, 450, 450)
-    shadow.Parent = screenGui
-    self.Shadow = shadow
+    local hub = LiquidGlass.new({
+        Title = "LUCKY ISLANDS SUITE",
+        Subtitle = "Flight Edition | Potassium",
+        Keybind = Enum.KeyCode.RightShift,
+        Size = UDim2.fromOffset(620, 380)
+    })
+    self.Hub = hub
+    self.ScreenGui = hub.ScreenGui
+    self.Main = hub.Main
+    self.Shadow = hub.Shadow
+    self.Visible = hub.Visible
 
-    -- Main Translucent Acrylic Frame
-    local main = Instance.new("Frame")
-    main.Name = "MainFrame"
-    main.AnchorPoint = Vector2.new(0.5, 0.5)
-    main.Position = UDim2.fromScale(0.5, 0.5)
-    main.Size = UDim2.fromOffset(620, 380)
-    main.BackgroundColor3 = Theme.Surface
-    main.BackgroundTransparency = Theme.SurfaceTrans
-    main.BorderSizePixel = 0
-    main.ClipsDescendants = true
-    main.Parent = screenGui
-    self.Main = main
+    hub:OnUnload(function()
+        self.Hub = nil
+        self.ScreenGui = nil
+        self:Unload()
+    end)
+
+    table.insert(self.Connections, hub.Main:GetPropertyChangedSignal("Visible"):Connect(function()
+        self.Visible = hub.Main.Visible
+    end))
 
     -- Modal cursor unlocker
     local cursorModal = Instance.new("TextButton")
@@ -713,372 +695,16 @@ function LuckyIslands:BuildStandaloneUI()
     cursorModal.BackgroundTransparency = 1
     cursorModal.Text = ""
     cursorModal.Modal = true
-    cursorModal.Parent = main
+    cursorModal.Parent = hub.Main
 
-    MakeRounded(main, 16)
-    MakeStroke(main, Theme.RimLight, 0.78, 1.2)
-
-    -- Specular Sheen Gradient
-    local sheen = Instance.new("Frame")
-    sheen.Size = UDim2.new(1, 0, 0, 110)
-    sheen.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    sheen.BackgroundTransparency = 0.93
-    sheen.BorderSizePixel = 0
-    sheen.Parent = main
-    MakeRounded(sheen, 16)
-
-    local sheenGrad = Instance.new("UIGradient")
-    sheenGrad.Rotation = 90
-    sheenGrad.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.2),
-        NumberSequenceKeypoint.new(0.5, 0.85),
-        NumberSequenceKeypoint.new(1, 1)
-    })
-    sheenGrad.Parent = sheen
-
-    -- Dragging Handler
-    local dragging, dragStart, startPos
-    main.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = main.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
-            end)
-        end
-    end)
-
-    main.InputChanged:Connect(function(input)
-        if (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) and dragging then
-            local delta = input.Position - dragStart
-            local newPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-            main.Position = newPos
-            shadow.Position = newPos
-        end
-    end)
-
-    -- Top Header
-    local header = Instance.new("Frame")
-    header.Size = UDim2.new(1, 0, 0, 50)
-    header.BackgroundTransparency = 1
-    header.Parent = main
-
-    local badge = Instance.new("Frame")
-    badge.Size = UDim2.fromOffset(28, 28)
-    badge.Position = UDim2.fromOffset(16, 11)
-    badge.BackgroundColor3 = Theme.Primary
-    badge.BackgroundTransparency = 0.15
-    badge.Parent = header
-    MakeRounded(badge, 8)
-
-    local badgeIcon = Instance.new("TextLabel")
-    badgeIcon.Size = UDim2.fromScale(1, 1)
-    badgeIcon.BackgroundTransparency = 1
-    badgeIcon.Text = "✈"
-    badgeIcon.Font = Enum.Font.GothamBold
-    badgeIcon.TextSize = 14
-    badgeIcon.Parent = badge
-
-    local title = Instance.new("TextLabel")
-    title.Position = UDim2.fromOffset(52, 10)
-    title.Size = UDim2.new(0, 260, 0, 16)
-    title.BackgroundTransparency = 1
-    title.Text = "LUCKY ISLANDS SUITE"
-    title.TextColor3 = Theme.OnSurface
-    title.Font = Enum.Font.GothamBold
-    title.TextSize = 13
-    title.TextXAlignment = Enum.TextXAlignment.Left
-    title.Parent = header
-
-    local subtitle = Instance.new("TextLabel")
-    subtitle.Position = UDim2.fromOffset(52, 26)
-    subtitle.Size = UDim2.new(0, 260, 0, 14)
-    subtitle.BackgroundTransparency = 1
-    subtitle.Text = "Flight Edition • Liquid Glass • Hub Ready"
-    subtitle.TextColor3 = Theme.OnSurfaceVariant
-    subtitle.Font = Enum.Font.Gotham
-    subtitle.TextSize = 11
-    subtitle.TextXAlignment = Enum.TextXAlignment.Left
-    subtitle.Parent = header
-
-    -- Close Button
-    local closeBtn = Instance.new("TextButton")
-    closeBtn.Size = UDim2.fromOffset(26, 26)
-    closeBtn.Position = UDim2.new(1, -38, 0, 12)
-    closeBtn.BackgroundColor3 = Theme.SurfaceHigh
-    closeBtn.BackgroundTransparency = 0.5
-    closeBtn.Text = "✕"
-    closeBtn.TextColor3 = Theme.OnSurfaceVariant
-    closeBtn.Font = Enum.Font.GothamMedium
-    closeBtn.TextSize = 11
-    closeBtn.AutoButtonColor = false
-    closeBtn.Parent = header
-    MakeRounded(closeBtn, 8)
-    MakeStroke(closeBtn, Theme.BorderSubtle, 0.85, 1)
-
-    closeBtn.MouseButton1Click:Connect(function()
-        self:Unload()
-    end)
-
-    -- Horizontal Divider
-    local div = Instance.new("Frame")
-    div.Size = UDim2.new(1, -32, 0, 1)
-    div.Position = UDim2.fromOffset(16, 50)
-    div.BackgroundColor3 = Theme.BorderSubtle
-    div.BackgroundTransparency = Theme.BorderSubtleTrans
-    div.BorderSizePixel = 0
-    div.Parent = main
-
-    -- Sidebar Tabs Container
-    local tabContainer = Instance.new("Frame")
-    tabContainer.Size = UDim2.new(0, 145, 1, -62)
-    tabContainer.Position = UDim2.fromOffset(14, 56)
-    tabContainer.BackgroundTransparency = 1
-    tabContainer.Parent = main
-
-    local tabLayout = Instance.new("UIListLayout")
-    tabLayout.Padding = UDim.new(0, 6)
-    tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    tabLayout.Parent = tabContainer
-
-    -- Content Area Frame
-    local contentFrame = Instance.new("Frame")
-    contentFrame.Size = UDim2.new(1, -183, 1, -62)
-    contentFrame.Position = UDim2.fromOffset(169, 56)
-    contentFrame.BackgroundColor3 = Theme.SurfaceContainer
-    contentFrame.BackgroundTransparency = Theme.SurfaceContainerTrans
-    contentFrame.BorderSizePixel = 0
-    contentFrame.ClipsDescendants = true
-    contentFrame.Parent = main
-    MakeRounded(contentFrame, 12)
-    MakeStroke(contentFrame, Theme.BorderSubtle, 0.88, 1)
-
-    local tabs = {}
     local function CreateTab(name, iconChar)
-        local tab = {}
-        tab.Name = name
-
-        local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 34)
-        btn.BackgroundColor3 = Theme.SurfaceHigh
-        btn.BackgroundTransparency = 1
-        btn.Text = ""
-        btn.AutoButtonColor = false
-        btn.Parent = tabContainer
-        MakeRounded(btn, 17)
-        local stroke = MakeStroke(btn, Theme.Primary, 1, 1)
-
-        local icon = Instance.new("TextLabel")
-        icon.Size = UDim2.fromOffset(20, 20)
-        icon.Position = UDim2.fromOffset(10, 7)
-        icon.BackgroundTransparency = 1
-        icon.Text = iconChar or "•"
-        icon.TextColor3 = Theme.OnSurfaceVariant
-        icon.Font = Enum.Font.GothamMedium
-        icon.TextSize = 13
-        icon.Parent = btn
-
-        local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.new(1, -38, 1, 0)
-        lbl.Position = UDim2.fromOffset(34, 0)
-        lbl.BackgroundTransparency = 1
-        lbl.Text = name
-        lbl.TextColor3 = Theme.OnSurfaceVariant
-        lbl.Font = Enum.Font.GothamMedium
-        lbl.TextSize = 12
-        lbl.TextXAlignment = Enum.TextXAlignment.Left
-        lbl.Parent = btn
-
-        local page = Instance.new("ScrollingFrame")
-        page.Size = UDim2.fromScale(1, 1)
-        page.BackgroundTransparency = 1
-        page.BorderSizePixel = 0
-        page.ScrollBarThickness = 2
-        page.ScrollBarImageColor3 = Theme.Primary
-        page.ScrollBarImageTransparency = 0.5
-        page.Visible = false
-        page.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        page.CanvasSize = UDim2.fromOffset(0, 0)
-        page.Parent = contentFrame
-
-        local pad = Instance.new("UIPadding")
-        pad.PaddingTop = UDim.new(0, 10)
-        pad.PaddingBottom = UDim.new(0, 10)
-        pad.PaddingLeft = UDim.new(0, 10)
-        pad.PaddingRight = UDim.new(0, 10)
-        pad.Parent = page
-
-        local lay = Instance.new("UIListLayout")
-        lay.Padding = UDim.new(0, 8)
-        lay.SortOrder = Enum.SortOrder.LayoutOrder
-        lay.Parent = page
-
-        tab.Button = btn
-        tab.Page = page
-        tab.Label = lbl
-        tab.Icon = icon
-        tab.Stroke = stroke
-
-        local function Activate()
-            for _, t in ipairs(tabs) do
-                t.Page.Visible = false
-                Tween(t.Button, TweenInfo.new(0.2), {BackgroundColor3 = Theme.SurfaceHigh, BackgroundTransparency = 1})
-                Tween(t.Label, TweenInfo.new(0.2), {TextColor3 = Theme.OnSurfaceVariant})
-                Tween(t.Icon, TweenInfo.new(0.2), {TextColor3 = Theme.OnSurfaceVariant})
-                Tween(t.Stroke, TweenInfo.new(0.2), {Transparency = 1})
-            end
-            page.Visible = true
-            Tween(btn, TweenInfo.new(0.2), {BackgroundColor3 = Theme.PrimaryContainer, BackgroundTransparency = 0.3})
-            Tween(lbl, TweenInfo.new(0.2), {TextColor3 = Theme.OnSurface})
-            Tween(icon, TweenInfo.new(0.2), {TextColor3 = Theme.Primary})
-            Tween(stroke, TweenInfo.new(0.2), {Transparency = 0.6})
-        end
-
-        btn.MouseButton1Click:Connect(Activate)
-        table.insert(tabs, tab)
-        if #tabs == 1 then Activate() end
-
-        function tab:AddCard(h)
-            local card = Instance.new("Frame")
-            card.Size = UDim2.new(1, 0, 0, h or 40)
-            card.BackgroundColor3 = Theme.SurfaceHigh
-            card.BackgroundTransparency = 0.55
-            card.Parent = page
-            MakeRounded(card, 10)
-            MakeStroke(card, Theme.BorderSubtle, 0.90, 1)
-            return card
-        end
+        local tab = hub:CreateTab(name, iconChar)
 
         function tab:AddInfoRow(labelText, initialVal)
-            local card = tab:AddCard(34)
-            local l = Instance.new("TextLabel")
-            l.Size = UDim2.new(0.5, -10, 1, 0)
-            l.Position = UDim2.fromOffset(12, 0)
-            l.BackgroundTransparency = 1
-            l.Text = labelText
-            l.TextColor3 = Theme.OnSurfaceVariant
-            l.Font = Enum.Font.GothamMedium
-            l.TextSize = 11
-            l.TextXAlignment = Enum.TextXAlignment.Left
-            l.Parent = card
-
-            local v = Instance.new("TextLabel")
-            v.Size = UDim2.new(0.5, -10, 1, 0)
-            v.Position = UDim2.new(0.5, 0, 0, 0)
-            v.BackgroundTransparency = 1
-            v.Text = tostring(initialVal or "—")
-            v.TextColor3 = Theme.Primary
-            v.Font = Enum.Font.GothamBold
-            v.TextSize = 11
-            v.TextXAlignment = Enum.TextXAlignment.Right
-            v.Parent = card
-
+            local label = self:AddLabel(labelText .. ": " .. tostring(initialVal or "—"))
             return {
-                Set = function(newVal) v.Text = tostring(newVal) end
+                Set = function(newVal) label.Text = labelText .. ": " .. tostring(newVal) end
             }
-        end
-
-        function tab:AddToggle(labelText, default, callback)
-            local state = default or false
-            local card = tab:AddCard(38)
-
-            local l = Instance.new("TextLabel")
-            l.Size = UDim2.new(1, -64, 1, 0)
-            l.Position = UDim2.fromOffset(12, 0)
-            l.BackgroundTransparency = 1
-            l.Text = labelText
-            l.TextColor3 = Theme.OnSurface
-            l.Font = Enum.Font.GothamMedium
-            l.TextSize = 11
-            l.TextXAlignment = Enum.TextXAlignment.Left
-            l.Parent = card
-
-            local sw = Instance.new("TextButton")
-            sw.Size = UDim2.fromOffset(36, 18)
-            sw.Position = UDim2.new(1, -48, 0.5, -9)
-            sw.BackgroundColor3 = state and Theme.Primary or Theme.SurfaceContainer
-            sw.BackgroundTransparency = state and 0.1 or 0.3
-            sw.Text = ""
-            sw.AutoButtonColor = false
-            sw.Parent = card
-            MakeRounded(sw, 9)
-            local swStroke = MakeStroke(sw, state and Theme.Primary or Theme.Outline, state and 0.5 or 0.7, 1)
-
-            local th = Instance.new("Frame")
-            th.Size = UDim2.fromOffset(12, 12)
-            th.Position = state and UDim2.fromOffset(21, 3) or UDim2.fromOffset(3, 3)
-            th.BackgroundColor3 = state and Theme.OnPrimary or Theme.OnSurfaceVariant
-            th.BorderSizePixel = 0
-            th.Parent = sw
-            MakeRounded(th, 6)
-
-            local function Set(val, silent)
-                if state == val then return end
-                state = val
-                local pos = state and UDim2.fromOffset(21, 3) or UDim2.fromOffset(3, 3)
-                Tween(th, TweenInfo.new(0.2), {Position = pos, BackgroundColor3 = state and Theme.OnPrimary or Theme.OnSurfaceVariant})
-                Tween(sw, TweenInfo.new(0.2), {BackgroundColor3 = state and Theme.Primary or Theme.SurfaceContainer, BackgroundTransparency = state and 0.1 or 0.3})
-                Tween(swStroke, TweenInfo.new(0.2), {Color = state and Theme.Primary or Theme.Outline})
-                if not silent and callback then callback(state) end
-            end
-
-            sw.MouseButton1Click:Connect(function() Set(not state) end)
-            return { Set = Set, Get = function() return state end }
-        end
-
-        function tab:AddButton(btnText, callback)
-            local b = Instance.new("TextButton")
-            b.Size = UDim2.new(1, 0, 0, 34)
-            b.BackgroundColor3 = Theme.SurfaceHigh
-            b.BackgroundTransparency = 0.5
-            b.Text = ""
-            b.AutoButtonColor = false
-            b.Parent = page
-            MakeRounded(b, 10)
-            local bStroke = MakeStroke(b, Theme.BorderSubtle, 0.88, 1)
-
-            local t = Instance.new("TextLabel")
-            t.Size = UDim2.new(1, -24, 1, 0)
-            t.Position = UDim2.fromOffset(12, 0)
-            t.BackgroundTransparency = 1
-            t.Text = btnText
-            t.TextColor3 = Theme.OnSurface
-            t.Font = Enum.Font.GothamMedium
-            t.TextSize = 11
-            t.TextXAlignment = Enum.TextXAlignment.Left
-            t.Parent = b
-
-            local arr = Instance.new("TextLabel")
-            arr.Size = UDim2.fromOffset(20, 20)
-            arr.Position = UDim2.new(1, -28, 0.5, -10)
-            arr.BackgroundTransparency = 1
-            arr.Text = "→"
-            arr.TextColor3 = Theme.OnSurfaceVariant
-            arr.Font = Enum.Font.GothamBold
-            arr.TextSize = 12
-            arr.Parent = b
-
-            b.MouseEnter:Connect(function()
-                Tween(b, TweenInfo.new(0.2), {BackgroundColor3 = Theme.SurfaceHigh, BackgroundTransparency = 0.2})
-                Tween(bStroke, TweenInfo.new(0.2), {Transparency = 0.6, Color = Theme.Primary})
-                Tween(arr, TweenInfo.new(0.2), {TextColor3 = Theme.Primary})
-            end)
-            b.MouseLeave:Connect(function()
-                Tween(b, TweenInfo.new(0.2), {BackgroundColor3 = Theme.SurfaceHigh, BackgroundTransparency = 0.5})
-                Tween(bStroke, TweenInfo.new(0.2), {Transparency = 0.88, Color = Theme.BorderSubtle})
-                Tween(arr, TweenInfo.new(0.2), {TextColor3 = Theme.OnSurfaceVariant})
-            end)
-            b.MouseButton1Click:Connect(function()
-                Tween(b, TweenInfo.new(0.08), {Size = UDim2.new(1, -4, 0, 32)})
-                task.delay(0.08, function()
-                    Tween(b, TweenInfo.new(0.12), {Size = UDim2.new(1, 0, 0, 34)})
-                end)
-                if callback then callback() end
-            end)
-            return b
         end
 
         return tab
@@ -1089,10 +715,23 @@ function LuckyIslands:BuildStandaloneUI()
     -- ================================================================
     local tabMove = CreateTab("Movement", "🚀")
 
-    self.FlyToggleRef = tabMove:AddToggle("3D Camera Flight [Key: F]", self.Config.Fly, function(v)
+    tabMove:AddSection("Camera Flight")
+    local syncingFlyToggle = false
+    local flyToggle = tabMove:AddToggle("3D Camera Flight [Key: F]", self.Config.Fly, function(v)
+        if syncingFlyToggle then return end
         self:SetFly(v)
         self:Notify("Flight", v and string.format("Flight ON (%d studs/s). [WASD + Space/Shift]", self.Config.FlySpeed) or "Flight OFF.", 2)
     end)
+    self.FlyToggleRef = {
+        Frame = flyToggle.Frame,
+        Get = flyToggle.Get,
+        Set = function(value, silent)
+            if flyToggle.Get() == value then return end
+            syncingFlyToggle = silent == true
+            flyToggle.Set(value)
+            syncingFlyToggle = false
+        end
+    }
 
     local rowFlySpeed = tabMove:AddInfoRow("Current Flight Speed", tostring(self.Config.FlySpeed) .. " studs/s")
 
@@ -1114,6 +753,7 @@ function LuckyIslands:BuildStandaloneUI()
         self:Notify("Flight Speed", "Set to 125 studs/s (hyper flight).", 2)
     end)
 
+    tabMove:AddSection("Fall Protection")
     tabMove:AddToggle("Smart Anti-Void (Lava Bounce)", self.Config.AntiVoid, function(v)
         self.Config.AntiVoid = v
         self:Notify("Anti-Void", v and ("Safe threshold active at Y=" .. self.Config.AntiVoidThreshold) or "Anti-Void disabled.", 2)
@@ -1124,6 +764,7 @@ function LuckyIslands:BuildStandaloneUI()
     -- ================================================================
     local tabVisuals = CreateTab("Visuals", "🔍")
 
+    tabVisuals:AddSection("Player Radar")
     tabVisuals:AddToggle("Survivor Player ESP", self.Config.PlayerESP, function(v)
         self.Config.PlayerESP = v
         if not v then
@@ -1146,6 +787,7 @@ function LuckyIslands:BuildStandaloneUI()
         end
     end)
 
+    tabVisuals:AddSection("World Radar")
     tabVisuals:AddToggle("Lucky Block ESP (Gold / Purple)", self.Config.LuckyBlockESP, function(v)
         self.Config.LuckyBlockESP = v
         if not v then
@@ -1169,6 +811,7 @@ function LuckyIslands:BuildStandaloneUI()
     -- ================================================================
     local tabAuto = CreateTab("Auto", "⚡")
 
+    tabAuto:AddSection("Lucky Blocks & Drops")
     tabAuto:AddToggle("Auto Break Lucky Blocks", self.Config.AutoLuckyBlock, function(v)
         self.Config.AutoLuckyBlock = v
         self:Notify("Automation", v and "Auto Lucky Block breaker active." or "Auto breaker disabled.", 2)
@@ -1189,6 +832,7 @@ function LuckyIslands:BuildStandaloneUI()
         end
     end)
 
+    tabAuto:AddSection("Rewards")
     tabAuto:AddButton("Claim Daily & Group Rewards", function()
         self:ClaimDaily()
         self:ClaimGroup()
@@ -1200,6 +844,7 @@ function LuckyIslands:BuildStandaloneUI()
     -- ================================================================
     local tabCombat = CreateTab("Combat", "⚔")
 
+    tabCombat:AddSection("Targeting")
     tabCombat:AddToggle("Packet Kill Aura", self.Config.KillAura, function(v)
         self.Config.KillAura = v
         self:Notify("Combat", v and "Combat Aura enabled." or "Combat Aura disabled.", 2)
@@ -1214,6 +859,7 @@ function LuckyIslands:BuildStandaloneUI()
     -- ================================================================
     local tabHub = CreateTab("Hub Bridge", "🔌")
 
+    tabHub:AddSection("Hub Integration")
     tabHub:AddButton("Print Integration Code to Console", function()
         print([[
 -- Lucky Islands Hub Integration Example:
@@ -1234,6 +880,7 @@ end)
         self:Notify("Hub Bridge", "Integration code printed to console!", 3)
     end)
 
+    tabHub:AddSection("Session")
     tabHub:AddButton("Unload & Remove Script", function()
         self:Unload()
     end)
@@ -1247,8 +894,8 @@ end)
     end))
 
     table.insert(self.Connections, UserInputService.InputBegan:Connect(function(input, gpe)
-        if gpe then return end
-        if input.KeyCode == Enum.KeyCode.RightShift or input.KeyCode == Enum.KeyCode.Insert then
+        if gpe or UserInputService:GetFocusedTextBox() then return end
+        if input.KeyCode == Enum.KeyCode.Insert then
             self:Toggle()
         elseif input.KeyCode == Enum.KeyCode.F then
             self:SetFly(not self.Config.Fly)
@@ -1258,91 +905,30 @@ end)
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- NOTIFICATION TOAST
+-- SHARED NOTIFICATIONS
 -- ─────────────────────────────────────────────────────────────────────────────
 function LuckyIslands:Notify(titleText, msgText, duration)
-    if not self.ScreenGui then return end
-    duration = duration or 3
-
-    local toast = Instance.new("Frame")
-    toast.Size = UDim2.fromOffset(250, 50)
-    toast.AnchorPoint = Vector2.new(1, 1)
-    toast.Position = UDim2.new(1, 280, 1, -20)
-    toast.BackgroundColor3 = Theme.Surface
-    toast.BackgroundTransparency = 0.2
-    toast.BorderSizePixel = 0
-    toast.Parent = self.ScreenGui
-    MakeRounded(toast, 12)
-    MakeStroke(toast, Theme.Primary, 0.7, 1)
-
-    local tl = Instance.new("TextLabel")
-    tl.Position = UDim2.fromOffset(12, 6)
-    tl.Size = UDim2.new(1, -24, 0, 16)
-    tl.BackgroundTransparency = 1
-    tl.Text = titleText or "Notice"
-    tl.TextColor3 = Theme.Primary
-    tl.Font = Enum.Font.GothamBold
-    tl.TextSize = 11
-    tl.TextXAlignment = Enum.TextXAlignment.Left
-    tl.Parent = toast
-
-    local ml = Instance.new("TextLabel")
-    ml.Position = UDim2.fromOffset(12, 23)
-    ml.Size = UDim2.new(1, -24, 0, 20)
-    ml.BackgroundTransparency = 1
-    ml.Text = msgText or ""
-    ml.TextColor3 = Theme.OnSurface
-    ml.Font = Enum.Font.Gotham
-    ml.TextSize = 10
-    ml.TextXAlignment = Enum.TextXAlignment.Left
-    ml.TextTruncate = Enum.TextTruncate.AtEnd
-    ml.Parent = toast
-
-    Tween(toast, TweenInfo.new(0.3, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {
-        Position = UDim2.new(1, -20, 1, -20)
-    })
-
-    task.delay(duration, function()
-        if toast and toast.Parent then
-            local tw = Tween(toast, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.In), {
-                Position = UDim2.new(1, 280, 1, -20)
-            })
-            tw.Completed:Connect(function() toast:Destroy() end)
-        end
-    end)
+    if self.Hub then
+        return self.Hub:Notify(titleText, msgText, duration)
+    end
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- TOGGLE & UNLOAD
 -- ─────────────────────────────────────────────────────────────────────────────
 function LuckyIslands:Toggle()
-    if not self.Main or not self.Shadow then return end
-    self.Visible = not self.Visible
-
-    local targetPos = self.Visible and UDim2.fromScale(0.5, 0.5) or UDim2.new(0.5, 0, 0.5, 25)
-    local targetTrans = self.Visible and 0.32 or 1
-
+    if not self.Hub then return end
+    self.Hub:SetVisible(not self.Hub.Visible)
+    self.Visible = self.Hub.Visible
     if self.Visible then
-        self.Main.Visible = true
-        self.Shadow.Visible = true
         UserInputService.MouseBehavior = Enum.MouseBehavior.Default
         UserInputService.MouseIconEnabled = true
-    end
-
-    Tween(self.Main, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {Position = targetPos})
-    Tween(self.Shadow, TweenInfo.new(0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), {Position = targetPos, ImageTransparency = targetTrans})
-
-    if not self.Visible then
-        task.delay(0.25, function()
-            if not self.Visible then
-                self.Main.Visible = false
-                self.Shadow.Visible = false
-            end
-        end)
     end
 end
 
 function LuckyIslands:Unload()
+    if self._Unloading then return end
+    self._Unloading = true
     self:SetFly(false)
 
     for _, conn in ipairs(self.Connections) do
@@ -1354,14 +940,23 @@ function LuckyIslands:Unload()
     self:ClearPlayerESP()
     self:ClearLuckyBlockESP()
 
-    if self.ScreenGui then
+    if self.Hub then
+        local hub = self.Hub
+        self.Hub = nil
+        hub:Unload()
+    elseif self.ScreenGui then
         self.ScreenGui:Destroy()
-        self.ScreenGui = nil
     end
+    self.ScreenGui = nil
+    self.Main = nil
+    self.Shadow = nil
+    self.FlyToggleRef = nil
+    self.Visible = false
 
     if getgenv then
         getgenv()._LuckyIslandsInstance = nil
     end
+    self._Unloading = false
 end
 
 -- ─────────────────────────────────────────────────────────────────────────────

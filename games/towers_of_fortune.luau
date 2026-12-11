@@ -22,7 +22,6 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
-local TweenService = game:GetService("TweenService")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
@@ -33,6 +32,13 @@ if getgenv().FortuneUnload then
 end
 if Workspace.CurrentCamera:FindFirstChild("FortuneTracers") then
     pcall(function() Workspace.CurrentCamera.FortuneTracers:Destroy() end)
+end
+
+local PotassiumUI = getgenv().PotassiumUI
+if not PotassiumUI then
+    local url = "https://raw.githubusercontent.com/goggi22/potassium-hub/main/src/ui/liquid_glass.luau"
+    local cacheBust = "?t=" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
+    PotassiumUI = loadstring(game:HttpGet(url .. cacheBust))()
 end
 
 -- ──────────────────────────────────────────────────────────────────────
@@ -640,9 +646,12 @@ end))
 -- ──────────────────────────────────────────────────────────────────────
 -- 11. CLEAN UNLOAD IMPLEMENTATION
 -- ──────────────────────────────────────────────────────────────────────
-local ScreenGui = nil
+local Hub = nil
+local cleanedUp = false
 
-local function unloadHub()
+local function cleanupSuite()
+    if cleanedUp then return end
+    cleanedUp = true
     for _, conn in ipairs(Connections) do
         pcall(function() conn:Disconnect() end)
     end
@@ -671,12 +680,15 @@ local function unloadHub()
         EmergencyPlatform = nil
     end
 
-    if ScreenGui and ScreenGui.Parent then
-        ScreenGui:Destroy()
-        ScreenGui = nil
-    end
-
     getgenv().FortuneUnload = nil
+end
+
+local function unloadHub()
+    if Hub then
+        Hub:Unload()
+    else
+        cleanupSuite()
+    end
 end
 
 getgenv().FortuneUnload = unloadHub
@@ -1035,594 +1047,35 @@ local function setupProjectileTracer()
     end))
 end
 
--- 12. STREAMLINED OBSIDIAN GUI (3 CRISP TABS)
+-- 12. SHARED POTASSIUM UI
 -- ──────────────────────────────────────────────────────────────────────
-local GUI_NAME = "FortuneEngineHub"
-
-pcall(function()
-    if gethui then
-        local old = gethui():FindFirstChild(GUI_NAME)
-        if old then old:Destroy() end
-    elseif game:GetService("CoreGui"):FindFirstChild(GUI_NAME) then
-        game:GetService("CoreGui")[GUI_NAME]:Destroy()
-    end
-    if LocalPlayer:FindFirstChild("PlayerGui") and LocalPlayer.PlayerGui:FindFirstChild(GUI_NAME) then
-        LocalPlayer.PlayerGui[GUI_NAME]:Destroy()
-    end
-end)
-
-ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = GUI_NAME
-ScreenGui.ResetOnSpawn = false
-
-pcall(function()
-    if gethui then
-        ScreenGui.Parent = gethui()
-    elseif syn and syn.protect_gui then
-        syn.protect_gui(ScreenGui)
-        ScreenGui.Parent = game:GetService("CoreGui")
-    else
-        ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-    end
-end)
-
-local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 540, 0, 380)
-MainFrame.Position = UDim2.new(0.5, -270, 0.5, -190)
-MainFrame.BackgroundColor3 = Color3.fromRGB(15, 17, 23)
-MainFrame.BorderSizePixel = 0
-MainFrame.ClipsDescendants = true
-MainFrame.Active = true
-MainFrame.Parent = ScreenGui
-
-local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 12)
-MainCorner.Parent = MainFrame
-
-local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(38, 43, 58)
-MainStroke.Thickness = 1.4
-MainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-MainStroke.Parent = MainFrame
-
-local AccentLine = Instance.new("Frame")
-AccentLine.Name = "AccentLine"
-AccentLine.Size = UDim2.new(1, 0, 0, 2)
-AccentLine.BackgroundColor3 = Color3.fromRGB(0, 230, 153)
-AccentLine.BorderSizePixel = 0
-AccentLine.Parent = MainFrame
-
-local AccentGradient = Instance.new("UIGradient")
-AccentGradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 230, 153)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 200, 255)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 230, 153)),
+Hub = PotassiumUI.new({
+    Title = "FORTUNE HUB",
+    Subtitle = "Towers of Fortune · v2.8",
+    Keybind = Enum.KeyCode.RightShift,
+    PanicKey = Enum.KeyCode.End,
+    ConfigFolder = "TowersOfFortune",
 })
-AccentGradient.Parent = AccentLine
+Hub:OnUnload(cleanupSuite)
+Hub:SetStatus("v2.8 · RightShift: menu · F2: Cmdr")
 
-local Header = Instance.new("Frame")
-Header.Name = "Header"
-Header.Size = UDim2.new(1, 0, 0, 48)
-Header.BackgroundColor3 = Color3.fromRGB(19, 22, 30)
-Header.BorderSizePixel = 0
-Header.Parent = MainFrame
+local CombatTab = Hub:CreateTab("Combat", "combat")
+local MovementTab = Hub:CreateTab("Movement", "movement")
+local WorldTab = Hub:CreateTab("World & Loot", "world")
 
-local HeaderStroke = Instance.new("UIStroke")
-HeaderStroke.Color = Color3.fromRGB(30, 34, 46)
-HeaderStroke.Thickness = 1
-HeaderStroke.Parent = Header
-
-local LogoIcon = Instance.new("TextLabel")
-LogoIcon.Size = UDim2.new(0, 24, 0, 24)
-LogoIcon.Position = UDim2.new(0, 16, 0.5, -12)
-LogoIcon.BackgroundTransparency = 1
-LogoIcon.Text = "🍀"
-LogoIcon.TextSize = 18
-LogoIcon.Parent = Header
-
-local TitleLabel = Instance.new("TextLabel")
-TitleLabel.Size = UDim2.new(0, 160, 0, 24)
-TitleLabel.Position = UDim2.new(0, 46, 0.5, -12)
-TitleLabel.BackgroundTransparency = 1
-TitleLabel.Text = "FORTUNE HUB"
-TitleLabel.TextColor3 = Color3.fromRGB(245, 247, 250)
-TitleLabel.Font = Enum.Font.GothamBold
-TitleLabel.TextSize = 14
-TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-TitleLabel.Parent = Header
-
-local VersionBadge = Instance.new("Frame")
-VersionBadge.Size = UDim2.new(0, 36, 0, 18)
-VersionBadge.Position = UDim2.new(0, 164, 0.5, -9)
-VersionBadge.BackgroundColor3 = Color3.fromRGB(25, 40, 35)
-VersionBadge.BorderSizePixel = 0
-VersionBadge.Parent = Header
-
-local VBCorner = Instance.new("UICorner")
-VBCorner.CornerRadius = UDim.new(0, 4)
-VBCorner.Parent = VersionBadge
-
-local VBLabel = Instance.new("TextLabel")
-VBLabel.Size = UDim2.new(1, 0, 1, 0)
-VBLabel.BackgroundTransparency = 1
-VBLabel.Text = "v2.8"
-VBLabel.TextColor3 = Color3.fromRGB(0, 230, 153)
-VBLabel.Font = Enum.Font.GothamBold
-VBLabel.TextSize = 10
-VBLabel.Parent = VersionBadge
-
--- Unload Button in Header
-local UnloadHeaderBtn = Instance.new("TextButton")
-UnloadHeaderBtn.Size = UDim2.new(0, 68, 0, 22)
-UnloadHeaderBtn.Position = UDim2.new(1, -240, 0.5, -11)
-UnloadHeaderBtn.BackgroundColor3 = Color3.fromRGB(45, 24, 28)
-UnloadHeaderBtn.BorderSizePixel = 0
-UnloadHeaderBtn.Text = "Unload"
-UnloadHeaderBtn.TextColor3 = Color3.fromRGB(255, 110, 110)
-UnloadHeaderBtn.Font = Enum.Font.GothamBold
-UnloadHeaderBtn.TextSize = 11
-UnloadHeaderBtn.AutoButtonColor = false
-UnloadHeaderBtn.Parent = Header
-
-local UHBStroke = Instance.new("UIStroke")
-UHBStroke.Color = Color3.fromRGB(150, 40, 40)
-UHBStroke.Thickness = 1
-UHBStroke.Parent = UnloadHeaderBtn
-
-local UHBCorner = Instance.new("UICorner")
-UHBCorner.CornerRadius = UDim.new(0, 6)
-UHBCorner.Parent = UnloadHeaderBtn
-
-UnloadHeaderBtn.MouseButton1Click:Connect(unloadHub)
-
-local KeybindBadge = Instance.new("Frame")
-KeybindBadge.Size = UDim2.new(0, 84, 0, 22)
-KeybindBadge.Position = UDim2.new(1, -160, 0.5, -11)
-KeybindBadge.BackgroundColor3 = Color3.fromRGB(25, 28, 38)
-KeybindBadge.BorderSizePixel = 0
-KeybindBadge.Parent = Header
-
-local KBCorner = Instance.new("UICorner")
-KBCorner.CornerRadius = UDim.new(0, 6)
-KBCorner.Parent = KeybindBadge
-
-local KBLabel = Instance.new("TextLabel")
-KBLabel.Size = UDim2.new(1, 0, 1, 0)
-KBLabel.BackgroundTransparency = 1
-KBLabel.Text = "[RightShift]"
-KBLabel.TextColor3 = Color3.fromRGB(150, 158, 175)
-KBLabel.Font = Enum.Font.GothamMedium
-KBLabel.TextSize = 11
-KBLabel.Parent = KeybindBadge
-
-local MinBtn = Instance.new("TextButton")
-MinBtn.Size = UDim2.new(0, 28, 0, 28)
-MinBtn.Position = UDim2.new(1, -68, 0.5, -14)
-MinBtn.BackgroundColor3 = Color3.fromRGB(25, 28, 38)
-MinBtn.BorderSizePixel = 0
-MinBtn.Text = "—"
-MinBtn.TextColor3 = Color3.fromRGB(180, 188, 205)
-MinBtn.Font = Enum.Font.GothamBold
-MinBtn.TextSize = 12
-MinBtn.AutoButtonColor = false
-MinBtn.Parent = Header
-
-local MinCorner = Instance.new("UICorner")
-MinCorner.CornerRadius = UDim.new(0, 6)
-MinCorner.Parent = MinBtn
-
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 28, 0, 28)
-CloseBtn.Position = UDim2.new(1, -36, 0.5, -14)
-CloseBtn.BackgroundColor3 = Color3.fromRGB(35, 25, 28)
-CloseBtn.BorderSizePixel = 0
-CloseBtn.Text = "✕"
-CloseBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.TextSize = 12
-CloseBtn.AutoButtonColor = false
-CloseBtn.Parent = Header
-
-local CloseCorner = Instance.new("UICorner")
-CloseCorner.CornerRadius = UDim.new(0, 6)
-CloseCorner.Parent = CloseBtn
-
-CloseBtn.MouseButton1Click:Connect(function()
-    MainFrame.Visible = false
-end)
-
-local isMinimized = false
-MinBtn.MouseButton1Click:Connect(function()
-    isMinimized = not isMinimized
-    TweenService:Create(MainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        Size = isMinimized and UDim2.new(0, 540, 0, 48) or UDim2.new(0, 540, 0, 380)
-    }):Play()
-end)
-
--- Dragging Mechanics
-local dragging, dragInput, dragStart, startPos
-Header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = MainFrame.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
-    end
-end)
-
-Header.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
-
-trackConn(UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        local delta = input.Position - dragStart
-        MainFrame.Position = UDim2.new(
-            startPos.X.Scale,
-            startPos.X.Offset + delta.X,
-            startPos.Y.Scale,
-            startPos.Y.Offset + delta.Y
-        )
-    end
-end))
-
--- Sidebar Navigation
-local Sidebar = Instance.new("Frame")
-Sidebar.Name = "Sidebar"
-Sidebar.Size = UDim2.new(0, 140, 1, -48)
-Sidebar.Position = UDim2.new(0, 0, 0, 48)
-Sidebar.BackgroundColor3 = Color3.fromRGB(18, 20, 28)
-Sidebar.BorderSizePixel = 0
-Sidebar.Parent = MainFrame
-
-local SidebarStroke = Instance.new("UIStroke")
-SidebarStroke.Color = Color3.fromRGB(30, 34, 46)
-SidebarStroke.Thickness = 1
-SidebarStroke.Parent = Sidebar
-
-local SidebarList = Instance.new("UIListLayout")
-SidebarList.Padding = UDim.new(0, 6)
-SidebarList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-SidebarList.Parent = Sidebar
-
-local SidebarPadding = Instance.new("UIPadding")
-SidebarPadding.PaddingTop = UDim.new(0, 14)
-SidebarPadding.PaddingLeft = UDim.new(0, 8)
-SidebarPadding.PaddingRight = UDim.new(0, 8)
-SidebarPadding.Parent = Sidebar
-
-local ContentArea = Instance.new("Frame")
-ContentArea.Name = "ContentArea"
-ContentArea.Size = UDim2.new(1, -140, 1, -48)
-ContentArea.Position = UDim2.new(0, 140, 0, 48)
-ContentArea.BackgroundTransparency = 1
-ContentArea.BorderSizePixel = 0
-ContentArea.Parent = MainFrame
-
-local Tabs = {}
-local TabButtons = {}
-
-local function createTab(tabId, tabName, tabIcon)
-    local page = Instance.new("ScrollingFrame")
-    page.Name = tabId .. "Page"
-    page.Size = UDim2.new(1, 0, 1, 0)
-    page.BackgroundTransparency = 1
-    page.BorderSizePixel = 0
-    page.ScrollBarThickness = 3
-    page.ScrollBarImageColor3 = Color3.fromRGB(55, 60, 80)
-    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    page.Visible = false
-    page.Parent = ContentArea
-
-    local pageList = Instance.new("UIListLayout")
-    pageList.SortOrder = Enum.SortOrder.LayoutOrder
-    pageList.Padding = UDim.new(0, 8)
-    pageList.Parent = page
-
-    local pagePad = Instance.new("UIPadding")
-    pagePad.PaddingTop = UDim.new(0, 12)
-    pagePad.PaddingBottom = UDim.new(0, 12)
-    pagePad.PaddingLeft = UDim.new(0, 14)
-    pagePad.PaddingRight = UDim.new(0, 14)
-    pagePad.Parent = page
-
-    Tabs[tabId] = page
-
-    local btn = Instance.new("TextButton")
-    btn.Name = tabId .. "Btn"
-    btn.Size = UDim2.new(1, 0, 0, 36)
-    btn.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
-    btn.BorderSizePixel = 0
-    btn.Text = ""
-    btn.AutoButtonColor = false
-    btn.Parent = Sidebar
-
-    local btnCorner = Instance.new("UICorner")
-    btnCorner.CornerRadius = UDim.new(0, 8)
-    btnCorner.Parent = btn
-
-    local activeBar = Instance.new("Frame")
-    activeBar.Name = "ActiveBar"
-    activeBar.Size = UDim2.new(0, 3, 0.6, 0)
-    activeBar.Position = UDim2.new(0, 0, 0.2, 0)
-    activeBar.BackgroundColor3 = Color3.fromRGB(0, 230, 153)
-    activeBar.BorderSizePixel = 0
-    activeBar.Visible = false
-    activeBar.Parent = btn
-
-    local activeBarCorner = Instance.new("UICorner")
-    activeBarCorner.CornerRadius = UDim.new(1, 0)
-    activeBarCorner.Parent = activeBar
-
-    local btnLabel = Instance.new("TextLabel")
-    btnLabel.Name = "BtnLabel"
-    btnLabel.Size = UDim2.new(1, -20, 1, 0)
-    btnLabel.Position = UDim2.new(0, 16, 0, 0)
-    btnLabel.BackgroundTransparency = 1
-    btnLabel.Text = tabIcon .. "  " .. tabName
-    btnLabel.TextColor3 = Color3.fromRGB(150, 158, 175)
-    btnLabel.Font = Enum.Font.GothamMedium
-    btnLabel.TextSize = 13
-    btnLabel.TextXAlignment = Enum.TextXAlignment.Left
-    btnLabel.Parent = btn
-
-    TabButtons[tabId] = { Button = btn, Label = btnLabel, Bar = activeBar }
-
-    btn.MouseButton1Click:Connect(function()
-        for id, tPage in pairs(Tabs) do
-            tPage.Visible = (id == tabId)
-            local tData = TabButtons[id]
-            if tData then
-                local isActive = (id == tabId)
-                tData.Bar.Visible = isActive
-                TweenService:Create(tData.Button, TweenInfo.new(0.2), {
-                    BackgroundColor3 = isActive and Color3.fromRGB(28, 33, 46) or Color3.fromRGB(22, 25, 34)
-                }):Play()
-                TweenService:Create(tData.Label, TweenInfo.new(0.2), {
-                    TextColor3 = isActive and Color3.fromRGB(245, 247, 250) or Color3.fromRGB(150, 158, 175)
-                }):Play()
-            end
-        end
-    end)
-
-    return page
+local function createToggleCard(tab, title, description, defaultState, callback, flag, favorite)
+    return tab:AddToggle(title, defaultState, callback, flag, {
+        Description = description,
+        Favorite = favorite == true,
+    })
 end
 
--- 3 Clean Streamlined Tabs
-local CombatTab = createTab("Combat", "Combat", "⚔️")
-local MovementTab = createTab("Movement", "Movement", "🏃")
-local WorldTab = createTab("World", "World & Loot", "⛏️")
-
--- ──────────────────────────────────────────────────────────────────────
--- UI BUILDER FUNCTIONS
--- ──────────────────────────────────────────────────────────────────────
-local function createToggleCard(parent, title, subtitle, defaultState, callback)
-    local state = defaultState
-
-    local card = Instance.new("TextButton")
-    card.Size = UDim2.new(1, 0, 0, 52)
-    card.BackgroundColor3 = state and Color3.fromRGB(24, 30, 42) or Color3.fromRGB(22, 25, 34)
-    card.BorderSizePixel = 0
-    card.Text = ""
-    card.AutoButtonColor = false
-    card.Parent = parent
-
-    local cardCorner = Instance.new("UICorner")
-    cardCorner.CornerRadius = UDim.new(0, 8)
-    cardCorner.Parent = card
-
-    local cardStroke = Instance.new("UIStroke")
-    cardStroke.Color = Color3.fromRGB(32, 36, 48)
-    cardStroke.Thickness = 1
-    cardStroke.Parent = card
-
-    local titleLbl = Instance.new("TextLabel")
-    titleLbl.Size = UDim2.new(1, -70, 0, 18)
-    titleLbl.Position = UDim2.new(0, 14, 0, 8)
-    titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = title
-    titleLbl.TextColor3 = Color3.fromRGB(240, 243, 248)
-    titleLbl.Font = Enum.Font.GothamBold
-    titleLbl.TextSize = 13
-    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-    titleLbl.Parent = card
-
-    local subLbl = Instance.new("TextLabel")
-    subLbl.Size = UDim2.new(1, -70, 0, 16)
-    subLbl.Position = UDim2.new(0, 14, 0, 26)
-    subLbl.BackgroundTransparency = 1
-    subLbl.Text = subtitle or ""
-    subLbl.TextColor3 = Color3.fromRGB(125, 133, 150)
-    subLbl.Font = Enum.Font.GothamMedium
-    subLbl.TextSize = 11
-    subLbl.TextXAlignment = Enum.TextXAlignment.Left
-    subLbl.Parent = card
-
-    local pill = Instance.new("Frame")
-    pill.Size = UDim2.new(0, 44, 0, 24)
-    pill.Position = UDim2.new(1, -58, 0.5, -12)
-    pill.BackgroundColor3 = state and Color3.fromRGB(0, 230, 153) or Color3.fromRGB(40, 44, 58)
-    pill.BorderSizePixel = 0
-    pill.Parent = card
-
-    local pillCorner = Instance.new("UICorner")
-    pillCorner.CornerRadius = UDim.new(1, 0)
-    pillCorner.Parent = pill
-
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 18, 0, 18)
-    knob.Position = state and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
-    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    knob.BorderSizePixel = 0
-    knob.Parent = pill
-
-    local knobCorner = Instance.new("UICorner")
-    knobCorner.CornerRadius = UDim.new(1, 0)
-    knobCorner.Parent = knob
-
-    local function updateVisuals()
-        local targetColor = state and Color3.fromRGB(0, 230, 153) or Color3.fromRGB(40, 44, 58)
-        local targetPos = state and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9)
-        TweenService:Create(pill, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundColor3 = targetColor }):Play()
-        TweenService:Create(knob, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = targetPos }):Play()
-        TweenService:Create(card, TweenInfo.new(0.1), { BackgroundColor3 = state and Color3.fromRGB(24, 30, 42) or Color3.fromRGB(22, 25, 34) }):Play()
-    end
-
-    card.MouseButton1Click:Connect(function()
-        state = not state
-        pcall(callback, state)
-        pcall(updateVisuals)
-    end)
-end
-
-local function createSliderCard(parent, title, subtitle, minVal, maxVal, defaultVal, suffix, callback)
-    local curVal = defaultVal or minVal
-
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, 0, 0, 68)
-    card.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
-    card.BorderSizePixel = 0
-    card.Parent = parent
-
-    local cardCorner = Instance.new("UICorner")
-    cardCorner.CornerRadius = UDim.new(0, 8)
-    cardCorner.Parent = card
-
-    local cardStroke = Instance.new("UIStroke")
-    cardStroke.Color = Color3.fromRGB(32, 36, 48)
-    cardStroke.Thickness = 1
-    cardStroke.Parent = card
-
-    local titleLbl = Instance.new("TextLabel")
-    titleLbl.Size = UDim2.new(1, -80, 0, 18)
-    titleLbl.Position = UDim2.new(0, 14, 0, 8)
-    titleLbl.BackgroundTransparency = 1
-    titleLbl.Text = title
-    titleLbl.TextColor3 = Color3.fromRGB(240, 243, 248)
-    titleLbl.Font = Enum.Font.GothamBold
-    titleLbl.TextSize = 13
-    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-    titleLbl.Parent = card
-
-    local valLbl = Instance.new("TextLabel")
-    valLbl.Size = UDim2.new(0, 60, 0, 18)
-    valLbl.Position = UDim2.new(1, -74, 0, 8)
-    valLbl.BackgroundTransparency = 1
-    valLbl.Text = tostring(curVal) .. (suffix or "")
-    valLbl.TextColor3 = Color3.fromRGB(0, 230, 153)
-    valLbl.Font = Enum.Font.GothamBold
-    valLbl.TextSize = 13
-    valLbl.TextXAlignment = Enum.TextXAlignment.Right
-    valLbl.Parent = card
-
-    local track = Instance.new("TextButton")
-    track.Size = UDim2.new(1, -28, 0, 8)
-    track.Position = UDim2.new(0, 14, 0, 42)
-    track.BackgroundColor3 = Color3.fromRGB(38, 42, 56)
-    track.BorderSizePixel = 0
-    track.Text = ""
-    track.AutoButtonColor = false
-    track.Parent = card
-
-    local trackCorner = Instance.new("UICorner")
-    trackCorner.CornerRadius = UDim.new(1, 0)
-    trackCorner.Parent = track
-
-    local fill = Instance.new("Frame")
-    local ratio = math.clamp((curVal - minVal) / (maxVal - minVal), 0, 1)
-    fill.Size = UDim2.new(ratio, 0, 1, 0)
-    fill.BackgroundColor3 = Color3.fromRGB(0, 230, 153)
-    fill.BorderSizePixel = 0
-    fill.Parent = track
-
-    local fillCorner = Instance.new("UICorner")
-    fillCorner.CornerRadius = UDim.new(1, 0)
-    fillCorner.Parent = fill
-
-    local sliding = false
-    local function updateSlider(input)
-        local posX = math.clamp((input.Position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
-        curVal = math.floor(minVal + (maxVal - minVal) * posX)
-        fill.Size = UDim2.new(posX, 0, 1, 0)
-        valLbl.Text = tostring(curVal) .. (suffix or "")
-        callback(curVal)
-    end
-
-    track.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            sliding = true
-            updateSlider(input)
-        end
-    end)
-
-    track.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            sliding = false
-        end
-    end)
-
-    trackConn(UserInputService.InputChanged:Connect(function(input)
-        if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-            updateSlider(input)
-        end
-    end))
-end
-
-local function createActionButton(parent, text, subtext, callback)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 44)
-    btn.BackgroundColor3 = Color3.fromRGB(24, 30, 42)
-    btn.BorderSizePixel = 0
-    btn.Text = ""
-    btn.AutoButtonColor = false
-    btn.Parent = parent
-
-    local btnCorner = Instance.new("UICorner")
-    btnCorner.CornerRadius = UDim.new(0, 8)
-    btnCorner.Parent = btn
-
-    local btnStroke = Instance.new("UIStroke")
-    btnStroke.Color = Color3.fromRGB(0, 230, 153)
-    btnStroke.Thickness = 1
-    btnStroke.Transparency = 0.5
-    btnStroke.Parent = btn
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -20, 0, 18)
-    lbl.Position = UDim2.new(0, 14, 0, 6)
-    lbl.BackgroundTransparency = 1
-    lbl.Text = text
-    lbl.TextColor3 = Color3.fromRGB(245, 247, 250)
-    lbl.Font = Enum.Font.GothamBold
-    lbl.TextSize = 13
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.Parent = btn
-
-    local sub = Instance.new("TextLabel")
-    sub.Size = UDim2.new(1, -20, 0, 14)
-    sub.Position = UDim2.new(0, 14, 0, 24)
-    sub.BackgroundTransparency = 1
-    sub.Text = subtext or ""
-    sub.TextColor3 = Color3.fromRGB(130, 140, 160)
-    sub.Font = Enum.Font.GothamMedium
-    sub.TextSize = 11
-    sub.TextXAlignment = Enum.TextXAlignment.Left
-    sub.Parent = btn
-
-    btn.MouseButton1Click:Connect(function()
-        TweenService:Create(btn, TweenInfo.new(0.1), { BackgroundColor3 = Color3.fromRGB(30, 45, 60) }):Play()
-        task.delay(0.1, function()
-            TweenService:Create(btn, TweenInfo.new(0.2), { BackgroundColor3 = Color3.fromRGB(24, 30, 42) }):Play()
-        end)
-        callback()
-    end)
+local function createSliderCard(tab, title, description, minVal, maxVal, defaultVal, suffix, callback, flag)
+    return tab:AddSlider(title, minVal, maxVal, defaultVal, callback, flag, {
+        Step = 1,
+        Suffix = suffix,
+        Description = description,
+    })
 end
 
 -- ──────────────────────────────────────────────────────────────────────
@@ -1630,63 +1083,72 @@ end
 -- ──────────────────────────────────────────────────────────────────────
 
 -- 1. COMBAT
-createToggleCard(CombatTab, "🛡️ Anti-Knockback (No KB)", "Zero velocity on weapon attacks, crits & explosions", Config.AntiKnockback, function(v)
+CombatTab:AddSection("Protection")
+createToggleCard(CombatTab, "Anti-Knockback (No KB)", "Zero velocity on weapon attacks, crits & explosions", Config.AntiKnockback, function(v)
     Config.AntiKnockback = v
-end)
+end, "AntiKnockback", true)
 
-createToggleCard(CombatTab, "⚔️ Packet Kill Aura", "Direct server attack packets with guaranteed critical hits", Config.PacketKillAura, function(v)
+CombatTab:AddSection("Targeting")
+createToggleCard(CombatTab, "Packet Kill Aura", "Direct server attack packets with guaranteed critical hits", Config.PacketKillAura, function(v)
     Config.PacketKillAura = v
-end)
+end, "PacketKillAura")
 
-createToggleCard(CombatTab, "🎯 Bow & Wind Charge Aimbot", "Ballistic predictive aim with gravity and velocity lead compensation", Config.BowAimbot, function(v)
+createToggleCard(CombatTab, "Bow & Wind Charge Aimbot", "Ballistic predictive aim with gravity and velocity lead compensation", Config.BowAimbot, function(v)
     Config.BowAimbot = v
-end)
+end, "BowAimbot")
 
 createSliderCard(CombatTab, "Aura Range", "Maximum target radius in studs", 10, 30, Config.AuraRange, " studs", function(v)
     Config.AuraRange = v
-end)
+end, "AuraRange")
 
 -- 2. MOVEMENT
-createToggleCard(MovementTab, "🛡️ Dynamic Anti-Void", "Safe tower recovery before touching lava", Config.AntiVoid, function(v)
+MovementTab:AddSection("Recovery")
+createToggleCard(MovementTab, "Dynamic Anti-Void", "Safe tower recovery before touching lava", Config.AntiVoid, function(v)
     Config.AntiVoid = v
-end)
+end, "AntiVoid", true)
 
-createToggleCard(MovementTab, "🚀 Engine 3D Flight", "Developer Flying attribute bypass with WASD + Space/Shift", Config.Fly, function(v)
+MovementTab:AddSection("Flight")
+createToggleCard(MovementTab, "Engine 3D Flight", "Developer Flying attribute bypass with WASD + Space/Shift", Config.Fly, function(v)
     toggleFlight(v)
-end)
+end, "Fly")
 
 createSliderCard(MovementTab, "Flight Speed", "Movement speed during 3D flight", 25, 120, Config.FlySpeed, " studs/s", function(v)
     Config.FlySpeed = v
-end)
+end, "FlySpeed")
 
-createToggleCard(MovementTab, "🚧 SafeWalk (EdgeGuard)", "Engine block-lock preventing falling off platform edges", Config.EdgeGuard, function(v)
+MovementTab:AddSection("SafeWalk & Building")
+createToggleCard(MovementTab, "SafeWalk (EdgeGuard)", "Engine block-lock preventing falling off platform edges", Config.EdgeGuard, function(v)
     Config.EdgeGuard = v
     syncSettingsHooks()
-end)
+end, "EdgeGuard")
 
-createToggleCard(MovementTab, "🧱 Scaffold (Auto-Bridge)", "Automatically places blocks beneath feet while sprinting over air", Config.Scaffold, function(v)
+createToggleCard(MovementTab, "Scaffold (Auto-Bridge)", "Automatically places blocks beneath feet while sprinting over air", Config.Scaffold, function(v)
     Config.Scaffold = v
-end)
+end, "Scaffold")
 
 -- 3. WORLD & LOOT
-createToggleCard(WorldTab, "⚡ InstaBreak (Fast Mining)", "Pre-digs hovered blocks & breaks at server speed limit 0.28s without desync", Config.InstaBreak, function(v)
+WorldTab:AddSection("Mining")
+createToggleCard(WorldTab, "InstaBreak (Fast Mining)", "Pre-digs hovered blocks & breaks at server speed limit 0.28s without desync", Config.InstaBreak, function(v)
     Config.InstaBreak = v
-end)
+end, "InstaBreak")
 
-createToggleCard(WorldTab, "🔮 Projectile Trajectory Tracer", "3D predictive landing beam for Ender Pearls, Wind Charges & Bows", Config.ProjectileTracer, function(v)
+WorldTab:AddSection("Projectile Preview")
+createToggleCard(WorldTab, "Projectile Trajectory Tracer", "3D predictive landing beam for Ender Pearls, Wind Charges & Bows", Config.ProjectileTracer, function(v)
     Config.ProjectileTracer = v
     if not v then clearTracers() end
-end)
+end, "ProjectileTracer")
 
-createToggleCard(WorldTab, "🧲 Drop Vacuum / Auto-Loot", "Sweeps nearby dropped items directly into inventory", Config.AutoLoot, function(v)
+WorldTab:AddSection("Loot")
+createToggleCard(WorldTab, "Drop Vacuum / Auto-Loot", "Sweeps nearby dropped items directly into inventory", Config.AutoLoot, function(v)
     Config.AutoLoot = v
-end)
+end, "AutoLoot")
 
 createSliderCard(WorldTab, "Loot Radius", "Maximum sweep radius for dropped items", 10, 60, Config.LootRange, " studs", function(v)
     Config.LootRange = v
-end)
+end, "LootRange")
 
-createToggleCard(WorldTab, "👁️ Player ESP & Chams", "Wallhack highlight with player health and distance", Config.PlayerESP, function(v)
+WorldTab:AddSection("Player Overlays")
+createToggleCard(WorldTab, "Player ESP & Chams", "Wallhack highlight with player health and distance", Config.PlayerESP, function(v)
     Config.PlayerESP = v
     for _, p in ipairs(Players:GetPlayers()) do
         if p.Character then
@@ -1699,32 +1161,26 @@ createToggleCard(WorldTab, "👁️ Player ESP & Chams", "Wallhack highlight wit
             end
         end
     end
-end)
+end, "PlayerESP")
 
-createActionButton(WorldTab, "🏃 Auto-Parkour (Daily Claim)", "Instantly teleports to Start and Finish to grab lobby prize", function()
+WorldTab:AddSection("Lobby & Developer Console")
+WorldTab:AddParagraph("Auto-Parkour", "Instantly teleports to Start and Finish to grab lobby prize")
+WorldTab:AddButton("Auto-Parkour (Daily Claim)", function()
     task.spawn(runAutoParkour)
 end)
 
-createActionButton(WorldTab, "💻 Toggle Cmdr Developer Console", "Opens/Closes the official Cmdr terminal (or press F2)", function()
+WorldTab:AddParagraph("Cmdr Developer Console", "Opens/Closes the official Cmdr terminal (or press F2)")
+WorldTab:AddButton("Toggle Cmdr Developer Console", function()
     if CmdrClient then
         CmdrClient:Toggle()
     end
 end)
 
--- Open first tab by default
-Tabs["Combat"].Visible = true
-TabButtons["Combat"].Bar.Visible = true
-TabButtons["Combat"].Button.BackgroundColor3 = Color3.fromRGB(28, 33, 46)
-TabButtons["Combat"].Label.TextColor3 = Color3.fromRGB(245, 247, 250)
+WorldTab:AddSection("Session")
+WorldTab:AddLabel("RightShift: toggle menu · F2: Cmdr console · End: unload")
+WorldTab:AddButton("Unload", unloadHub)
 
--- Keybinds
-trackConn(UserInputService.InputBegan:Connect(function(input, gpe)
-    if not gpe and input.KeyCode == Enum.KeyCode.RightShift then
-        if MainFrame and MainFrame.Parent then
-            MainFrame.Visible = not MainFrame.Visible
-        end
-    end
-end))
+CombatTab:Select()
 
 -- Initialize All Systems
 setupAntiKnockback()
